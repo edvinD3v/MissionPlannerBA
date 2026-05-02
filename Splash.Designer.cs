@@ -73,19 +73,29 @@
             // Splash
             // 
 
-            this.BackgroundImage = global::MissionPlanner.Properties.Resources.splashdark;
-            this.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Center;
-            this.ClientSize = new System.Drawing.Size(584, 336);
+            // KM CODE
+            //this.BackgroundImage = global::MissionPlanner.Properties.Resources.splashdark;
+            this.BackgroundImage = global::MissionPlanner.Properties.Resources.Patrio_splash;
+            this.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Stretch;
+            this.ClientSize = new System.Drawing.Size(584, 584);
+            // KM end
             this.ControlBox = false;
             this.Controls.Add(this.pictureBox1);
-            this.Controls.Add(this.TXT_version);
-            this.Controls.Add(this.label1);
+            // KM CODE zakomentarisano
+            //this.Controls.Add(this.TXT_version);
+            //this.Controls.Add(this.label1);
+            // KM end zakomentarisano
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedSingle;
-            this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
+            // KM code zakomentarisana 1 linija
+            //this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
+            // KM CODE 1 linija
+            this.Icon = MissionPlanner.Properties.Resources.PatrioIcon;
             this.MaximizeBox = false;
-            this.MaximumSize = new System.Drawing.Size(600, 375);
+            // KM CODE 1 linija
+            this.MaximumSize = new System.Drawing.Size(600, 584);
             this.MinimizeBox = false;
-            this.MinimumSize = new System.Drawing.Size(600, 375);
+            // KM CODE 1 linija
+            this.MinimumSize = new System.Drawing.Size(600, 584);
             this.Name = "Splash";
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
             this.Text = "Mission Planner";

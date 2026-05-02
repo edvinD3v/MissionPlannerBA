@@ -1,3 +1,5 @@
+﻿using System;
+using System.Collections.Generic;
 using System.Windows.Forms;
 
 namespace MissionPlanner.GCSViews
@@ -11,6 +13,11 @@ namespace MissionPlanner.GCSViews
             this.components = new System.ComponentModel.Container();
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(FlightData));
             this.MainH = new System.Windows.Forms.SplitContainer();
+            // km code
+            this.ControlPanel = new System.Windows.Forms.Panel();
+            this.tabPrecal = new System.Windows.Forms.TabPage();
+            this.tabInfo = new System.Windows.Forms.TabPage();
+            // km end
             this.SubMainLeft = new System.Windows.Forms.SplitContainer();
             this.hud1 = new MissionPlanner.Controls.HUD();
             this.contextMenuStripHud = new System.Windows.Forms.ContextMenuStrip(this.components);
@@ -51,12 +58,22 @@ namespace MissionPlanner.GCSViews
             this.BUT_SendMSG = new MissionPlanner.Controls.MyButton();
             this.BUT_abortland = new MissionPlanner.Controls.MyButton();
             this.modifyandSetLoiterRad = new MissionPlanner.Controls.ModifyandSet();
+            // KM code
+            this.modifyandSetPlaneLoiterRad = new MissionPlanner.Controls.ModifyandSet();
+            this.modifyandSetVTOLLoiterRad = new MissionPlanner.Controls.ModifyandSet();
+            // KM end
             this.BUT_clear_track = new MissionPlanner.Controls.MyButton();
             this.CMB_action = new System.Windows.Forms.ComboBox();
             this.BUTactiondo = new MissionPlanner.Controls.MyButton();
             this.BUT_resumemis = new MissionPlanner.Controls.MyButton();
             this.modifyandSetAlt = new MissionPlanner.Controls.ModifyandSet();
             this.modifyandSetSpeed = new MissionPlanner.Controls.ModifyandSet();
+            // KM code
+            this.modifyandSetPlaneSpeed = new MissionPlanner.Controls.ModifyandSet();
+            this.modifyandSetPlaneAlt = new MissionPlanner.Controls.ModifyandSet();
+            this.modifyandSetVTOLSpeed = new MissionPlanner.Controls.ModifyandSet();
+            this.modifyandSetVTOLAlt = new MissionPlanner.Controls.ModifyandSet();
+            // KM end
             this.CMB_setwp = new System.Windows.Forms.ComboBox();
             this.BUT_ARM = new MissionPlanner.Controls.MyButton();
             this.BUT_mountmode = new MissionPlanner.Controls.MyButton();
@@ -311,6 +328,8 @@ namespace MissionPlanner.GCSViews
             // MainH.Panel2
             // 
             this.MainH.Panel2.Controls.Add(this.tableMap);
+            // KM code
+            this.MainH.Panel2.Controls.Add(this.ControlPanel);
             // 
             // SubMainLeft
             // 
@@ -591,6 +610,10 @@ namespace MissionPlanner.GCSViews
             // tabControlactions
             // 
             this.tabControlactions.ContextMenuStrip = this.contextMenuStripactionstab;
+            // KM code
+            this.tabControlactions.TabPages.Add(this.tabPrecal);
+            this.tabControlactions.TabPages.Add(this.tabInfo);
+            // KM end
             this.tabControlactions.Controls.Add(this.tabQuick);
             this.tabControlactions.Controls.Add(this.tabActions);
             this.tabControlactions.Controls.Add(this.tabPagemessages);
@@ -610,6 +633,180 @@ namespace MissionPlanner.GCSViews
             this.tabControlactions.SelectedIndex = 0;
             this.tabControlactions.DrawItem += new System.Windows.Forms.DrawItemEventHandler(this.tabControl1_DrawItem);
             this.tabControlactions.SelectedIndexChanged += new System.EventHandler(this.tabControl1_SelectedIndexChanged);
+
+            // KM code
+            // Helper: create a wrapper panel that fills a cell and centers its child inside
+            Panel CenterWrap(Control child)
+            {
+                var wrap = new Panel();
+                wrap.Dock = DockStyle.Fill;
+                wrap.BackColor = System.Drawing.Color.Black;
+
+                child.Anchor = AnchorStyles.None; // this makes it center
+                wrap.Controls.Add(child);
+
+                // keep centered on resize
+                wrap.Resize += (s, e) =>
+                {
+                    child.Left = (wrap.ClientSize.Width - child.Width) / 2;
+                    child.Top = (wrap.ClientSize.Height - child.Height) / 2;
+                };
+
+                return wrap;
+            }
+            //
+            // tabPrecal
+            //
+            this.tabPrecal.Name = "tabPrecal";
+            this.tabPrecal.Text = "Pre Calibration";
+            this.tabPrecal.UseVisualStyleBackColor = true;
+            this.tabPrecal.Resize += new System.EventHandler(this.tabQuick_Resize);
+
+            System.Drawing.Color copterButtonBack = System.Drawing.Color.LimeGreen;
+            System.Drawing.Color copterButtonFore = System.Drawing.Color.Black;
+
+            int BTN_W = 140;
+            int BTN_H = 45;
+            int TOP_MARGIN = 15;
+            int SPACING_BETWEEN_GRID_AND_LABELS = 12;
+
+            // Helper: consistent button styling
+            Button MakeBtn(string text, EventHandler onClick = null, bool rememberLast = false)
+            {
+                var b = new Button();
+                b.Text = text;
+                b.Size = new System.Drawing.Size(BTN_W, BTN_H);
+                b.Margin = new Padding(4);
+                b.BackColor = copterButtonBack;
+                b.ForeColor = copterButtonFore;
+                b.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+                b.UseVisualStyleBackColor = false;
+                b.Dock = DockStyle.Fill;
+
+                if (rememberLast)
+                    b.Click += (s, e) => SetActiveModeButton(b);
+
+                if (onClick != null)
+                    b.Click += onClick;
+
+                return b;
+            }
+
+            // Main host panel
+            var precalHost = new Panel();
+            precalHost.Dock = DockStyle.Fill;
+            precalHost.BackColor = System.Drawing.Color.Black;
+
+            // -------------------------
+            // BUTTON GRID
+            // -------------------------
+            this.CalibTable = new System.Windows.Forms.TableLayoutPanel();
+            this.CalibTable.BackColor = System.Drawing.Color.Black;
+            this.CalibTable.ColumnCount = 2;
+            this.CalibTable.RowCount = 2;
+            this.CalibTable.Size = new System.Drawing.Size(BTN_W * 2, BTN_H * 2);
+            this.CalibTable.Margin = new Padding(0);
+            this.CalibTable.Padding = new Padding(0);
+
+            this.CalibTable.ColumnStyles.Clear();
+            this.CalibTable.RowStyles.Clear();
+            this.CalibTable.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, BTN_W));
+            this.CalibTable.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, BTN_W));
+            this.CalibTable.RowStyles.Add(new RowStyle(SizeType.Absolute, BTN_H));
+            this.CalibTable.RowStyles.Add(new RowStyle(SizeType.Absolute, BTN_H));
+
+            // Buttons
+            this.btnCopter_RTLAlt = MakeBtn("SET HOME ALT", this.btnCopter_RTLAl_Click);
+            this.CalibTable.Controls.Add(this.btnCopter_RTLAlt, 0, 0);
+
+            this.btnCopter_AccCal = MakeBtn("ACC CALIBRATION", this.btn_AccCal_Click);
+            this.CalibTable.Controls.Add(this.btnCopter_AccCal, 1, 0);
+
+            this.btnCopter_CompassCal = MakeBtn("COMPASS CAL", this.btn_Compass_Click);
+            this.CalibTable.Controls.Add(this.btnCopter_CompassCal, 0, 1);
+
+            this.btnCopter_Joystick = MakeBtn("JOYSTICK", this.BUT_joystick_Click);
+            this.CalibTable.Controls.Add(this.btnCopter_Joystick, 1, 1);
+
+            // Add controls to host
+            precalHost.Controls.Add(this.CalibTable);
+
+            // Position everything
+            void LayoutPrecal()
+            {
+                int gridX = Math.Max(10, (precalHost.ClientSize.Width - this.CalibTable.Width) / 2);
+                this.CalibTable.Location = new System.Drawing.Point(gridX, TOP_MARGIN);
+            }
+
+            precalHost.Resize += (s, e) => LayoutPrecal();
+            this.tabPrecal.Resize += (s, e) => LayoutPrecal();
+
+            // IMPORTANT:
+            // don't clear the tab if there may be other designer-created stuff you still need.
+            // If you know tabPrecal should contain only this layout, then keep the clear.
+            // Otherwise remove the next line.
+            this.tabPrecal.Controls.Clear();
+
+            this.tabPrecal.Controls.Add(precalHost);
+            LayoutPrecal();
+            //
+            // tabInfo
+            //
+            resources.ApplyResources(this.tabInfo, "tabGauges");
+            this.tabInfo.Name = "tabInfo";
+            this.tabInfo.Text = "Information";
+            this.tabInfo.UseVisualStyleBackColor = true;
+            this.tabInfo.Resize += new System.EventHandler(this.tabQuick_Resize);
+
+            // clear anything already in there so we don't duplicate
+            this.tabInfo.Controls.Clear();
+
+            // -------------------------
+            // LABEL ROW
+            // -------------------------
+            var labelsRow = new FlowLayoutPanel();
+            labelsRow.FlowDirection = FlowDirection.LeftToRight;
+            labelsRow.WrapContents = false;
+            labelsRow.AutoSize = false;
+            labelsRow.Height = 30;
+            labelsRow.Dock = DockStyle.Top;
+            labelsRow.Padding = new Padding(0);
+            labelsRow.Margin = new Padding(0);
+
+            // spacing
+            this.label6.Margin = new Padding(0, 0, 12, 0);
+            this.label5.Margin = new Padding(0, 0, 12, 0);
+            this.label3.Margin = new Padding(0, 0, 12, 0);
+            this.label4.Margin = new Padding(0, 0, 12, 0);
+            this.lbl_hdop.Margin = new Padding(0, 0, 12, 0);
+            this.lbl_sats.Margin = new Padding(0, 0, 0, 0);
+
+            // add labels
+            labelsRow.Controls.Add(this.label6);
+            labelsRow.Controls.Add(this.label5);
+            labelsRow.Controls.Add(this.label3);
+            labelsRow.Controls.Add(this.label4);
+            labelsRow.Controls.Add(this.lbl_hdop);
+            labelsRow.Controls.Add(this.lbl_sats);
+
+            // add labels FIRST
+            this.tabInfo.Controls.Add(labelsRow);
+
+            // armed timer label
+            this.lblArmedTimer = new System.Windows.Forms.Label();
+            this.lblArmedTimer.Name = "lblArmedTimer";
+            this.lblArmedTimer.Text = "Armed Time: 00:00";
+            this.lblArmedTimer.AutoSize = false;
+            this.lblArmedTimer.Height = 36;
+            this.lblArmedTimer.Dock = System.Windows.Forms.DockStyle.Top;
+            this.lblArmedTimer.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            this.lblArmedTimer.ForeColor = System.Drawing.Color.White;
+            this.lblArmedTimer.BackColor = System.Drawing.Color.Transparent;
+            this.lblArmedTimer.Font = new System.Drawing.Font("Segoe UI", 16F, System.Drawing.FontStyle.Bold);
+
+            // add timer SECOND so it appears above
+            this.tabInfo.Controls.Add(this.lblArmedTimer);
+            // KM end
             // 
             // tabQuick
             // 
@@ -2490,12 +2687,14 @@ namespace MissionPlanner.GCSViews
             this.splitContainer1.Panel2.Controls.Add(this.distanceBar1);
             this.splitContainer1.Panel2.Controls.Add(this.TRK_zoom);
             this.splitContainer1.Panel2.Controls.Add(this.windDir1);
-            this.splitContainer1.Panel2.Controls.Add(this.label6);
+            // KM code zakomentarisano
+            /*this.splitContainer1.Panel2.Controls.Add(this.label6);
             this.splitContainer1.Panel2.Controls.Add(this.label5);
             this.splitContainer1.Panel2.Controls.Add(this.label3);
             this.splitContainer1.Panel2.Controls.Add(this.label4);
             this.splitContainer1.Panel2.Controls.Add(this.lbl_hdop);
-            this.splitContainer1.Panel2.Controls.Add(this.lbl_sats);
+            this.splitContainer1.Panel2.Controls.Add(this.lbl_sats);*/
+            // KM end zakomentarisano
             this.splitContainer1.Panel2.Controls.Add(this.gMapControl1);
             this.splitContainer1.Panel2.Resize += new System.EventHandler(this.splitContainer1_Panel2_Resize);
             // 
@@ -2895,6 +3094,782 @@ namespace MissionPlanner.GCSViews
             // bindingSourceStatusTab
             // 
             this.bindingSourceStatusTab.DataSource = typeof(MissionPlanner.CurrentState);
+            // km code
+            // ControlPanel
+            //
+            this.ControlPanel.Name = "ControlPanel";
+            this.ControlPanel.Dock = System.Windows.Forms.DockStyle.Bottom;
+            this.ControlPanel.Height = 150;
+            // 
+            // panelCopter
+            // 
+            this.panelCopter = new System.Windows.Forms.Panel();
+            this.panelCopter.Name = "panelCopter";
+            this.panelCopter.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.panelCopter.Visible = false;
+
+            // ==================================================================
+            // MIDDLE AREA: LEFT = main 4x3 grid, RIGHT = 2 options stacked
+            // ==================================================================
+            this.copterRoot = new TableLayoutPanel();
+            copterRoot.Dock = DockStyle.Fill;
+            copterRoot.BackColor = System.Drawing.Color.Black;
+            copterRoot.ColumnCount = 2;
+            copterRoot.RowCount = 1;
+
+            // still percent here (just defines areas), but INSIDE we center fixed-size grids
+            copterRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 75F));
+            copterRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
+            copterRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+
+            // ---------------- MAIN GRID: 4 cols x 3 rows ----------------
+            this.copterMainTable = new TableLayoutPanel();
+            this.copterMainTable.BackColor = System.Drawing.Color.Black;
+            this.copterMainTable.ColumnCount = 4;
+            this.copterMainTable.RowCount = 3;
+
+            // IMPORTANT: fixed-size grid (no stretching)
+            this.copterMainTable.Dock = DockStyle.None;
+            this.copterMainTable.AutoSize = true;
+            this.copterMainTable.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+
+            // IMPORTANT: absolute cell sizes so every button is identical
+            this.copterMainTable.ColumnStyles.Clear();
+            this.copterMainTable.RowStyles.Clear();
+            for (int i = 0; i < 4; i++)
+                this.copterMainTable.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, BTN_W));
+            for (int i = 0; i < 3; i++)
+                this.copterMainTable.RowStyles.Add(new RowStyle(SizeType.Absolute, BTN_H));
+
+            // Row 0: AUTO | GUIDED | LOITER | RTL
+            this.btnCopter_Auto = MakeBtn("AUTO", btnVTOL_Auto_Click, true);
+            this.copterMainTable.Controls.Add(this.btnCopter_Auto, 0, 0);
+
+            this.btnCopter_Guided = MakeBtn("GUIDED", btnVTOL_Guided_Click, true);
+            this.copterMainTable.Controls.Add(this.btnCopter_Guided, 1, 0);
+
+            this.btnCopter_Loiter = MakeBtn("LOITER", btnVTOL_Loiter_Click, true);
+            this.copterMainTable.Controls.Add(this.btnCopter_Loiter, 2, 0);
+
+            this.btnCopter_RTL = MakeBtn("RTL", btnVTOL_RTL_Click, true);
+            this.copterMainTable.Controls.Add(this.btnCopter_RTL, 3, 0);
+
+            // Row 1: LAND | POSHOLD | ALTHOLD | TAKE OFF
+            this.btnCopter_Land = MakeBtn("LAND", (s, e) => SetFlightMode("LAND"), true);
+            this.copterMainTable.Controls.Add(this.btnCopter_Land, 0, 1);
+
+            this.btnCopter_PosHold = MakeBtn("POSHOLD", (s, e) => SetFlightMode("POSHOLD"), true);
+            this.copterMainTable.Controls.Add(this.btnCopter_PosHold, 1, 1);
+
+            this.btnCopter_AltHold = MakeBtn("ALTHOLD", (s, e) => SetFlightMode("ALTHOLD"), true);
+            this.copterMainTable.Controls.Add(this.btnCopter_AltHold, 2, 1);
+
+            this.btnCopter_MissionStart = MakeBtn("TAKE OFF", takeOffToolStripMenuItem_Click);
+            this.copterMainTable.Controls.Add(this.btnCopter_MissionStart, 3, 1);
+
+            // Row 2: RESUME | RESTART | SET WP | ABORT LANDING
+            this.btnCopter_ResumeMission = MakeBtn("RESUME MISSION");
+            this.btnCopter_ResumeMission.Click += new EventHandler(this.BUT_resumemis_Click);
+            this.copterMainTable.Controls.Add(this.btnCopter_ResumeMission, 0, 2);
+
+            this.btnCopter_RestartMission = MakeBtn("RESTART MISSION");
+            this.btnCopter_RestartMission.Click += new EventHandler(this.BUTrestartmission_Click);
+            this.copterMainTable.Controls.Add(this.btnCopter_RestartMission, 1, 2);
+
+            this.btnCopter_SetWP = MakeBtn("SET WP");
+            this.btnCopter_SetWP.Click += new EventHandler(this.btn_SetWP_Click);
+            this.copterMainTable.Controls.Add(this.btnCopter_SetWP, 2, 2);
+
+            this.btnCopter_AbortLanding = MakeBtn("ABORT LANDING");
+            this.btnCopter_AbortLanding.Click += new EventHandler(this.BUT_abortland_Click); // FIXED: was wrongly attached to RestartMission
+            this.copterMainTable.Controls.Add(this.btnCopter_AbortLanding, 3, 2);
+
+            // ---------------- RIGHT OPTIONS: 3 rows ----------------
+            var optionsOuter = new TableLayoutPanel();
+            optionsOuter.BackColor = System.Drawing.Color.Black;
+            optionsOuter.ColumnCount = 1;
+            optionsOuter.RowCount = 3;
+
+            optionsOuter.Dock = DockStyle.None;
+            optionsOuter.AutoSize = true;
+            optionsOuter.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+
+            optionsOuter.ColumnStyles.Clear();
+            optionsOuter.RowStyles.Clear();
+
+            int RIGHT_W = 70 + BTN_W;
+
+            optionsOuter.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, RIGHT_W));
+            optionsOuter.RowStyles.Add(new RowStyle(SizeType.Absolute, BTN_H));
+            optionsOuter.RowStyles.Add(new RowStyle(SizeType.Absolute, BTN_H));
+            optionsOuter.RowStyles.Add(new RowStyle(SizeType.Absolute, BTN_H));
+
+            // IMPORTANT: detach from old parent if necessary
+            this.modifyandSetLoiterRad.Parent = null;
+            this.modifyandSetAlt.Parent = null;
+            this.modifyandSetSpeed.Parent = null;
+
+            // Force layout sizing
+            void FixSize(Control c)
+            {
+                c.Dock = DockStyle.Fill;
+                c.Margin = new Padding(2);
+                c.MinimumSize = new System.Drawing.Size(RIGHT_W, BTN_H);
+                c.MaximumSize = new System.Drawing.Size(RIGHT_W, BTN_H);
+            }
+
+            FixSize(this.modifyandSetLoiterRad);
+            FixSize(this.modifyandSetAlt);
+            FixSize(this.modifyandSetSpeed);
+
+            // Add existing controls
+            optionsOuter.Controls.Add(this.modifyandSetLoiterRad, 0, 0);
+            optionsOuter.Controls.Add(this.modifyandSetAlt, 0, 1);
+            optionsOuter.Controls.Add(this.modifyandSetSpeed, 0, 2);
+
+            /*
+              ✅ IMPORTANT:
+              I don't know your exact ModifyandSet API (property names / events),
+              so wire these up to match your control.
+
+              Common patterns I've seen:
+               - ms.Title / ms.LabelText / ms.Caption
+               - ms.Value / ms.NumericValue
+               - ms.ButtonText
+               - ms.OnApply / ms.ApplyClicked / ms.ButtonClick
+            */
+
+            // EXAMPLE wiring (rename to your real members):
+            // this.modifyandSetLoiterRad.Title = "Loiter Radius";
+            // this.modifyandSetLoiterRad.ButtonText = "Set";
+            // this.modifyandSetLoiterRad.Value = 100;
+            // this.modifyandSetLoiterRad.ApplyClicked += this.ModifyAndSetLoiterRad_Click;
+
+            // this.modifyandSetAlt.Title = "Altitude";
+            // this.modifyandSetAlt.ButtonText = "Set";
+            // this.modifyandSetAlt.Value = 100;
+            // this.modifyandSetAlt.ApplyClicked += this.ModifyAndSetAlt_Click;
+
+            // this.modifyandSetSpeed.Title = "Speed";
+            // this.modifyandSetSpeed.ButtonText = "Set";
+            // this.modifyandSetSpeed.Value = 5;
+            // this.modifyandSetSpeed.ApplyClicked += this.ModifyAndSetSpeed_Click;
+
+            // Add to table (one per row)
+            optionsOuter.Controls.Add(this.modifyandSetLoiterRad, 0, 0);
+            optionsOuter.Controls.Add(this.modifyandSetAlt, 0, 1);
+            optionsOuter.Controls.Add(this.modifyandSetSpeed, 0, 2);
+
+            // ---------------- ADD LEFT + RIGHT into middleWrap (CENTERED) ----------------
+            copterRoot.Controls.Add(CenterWrap(this.copterMainTable), 0, 0);
+            copterRoot.Controls.Add(CenterWrap(optionsOuter), 1, 0);
+
+            // (small fix) make sure you store the root you just built:
+            this.copterRoot = copterRoot;
+
+            // add root to panel
+            this.panelCopter.Controls.Add(this.copterRoot);
+
+            // 
+            // panelPlane
+            // 
+            this.panelPlane = new System.Windows.Forms.Panel();
+            this.panelPlane.Name = "panelPlane";
+            this.panelPlane.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.panelPlane.Visible = false;
+
+            // ==================================================================
+            // ROOT: LEFT = main 4x3 grid, RIGHT = 3 options stacked
+            // ==================================================================
+            this.planeRoot = new System.Windows.Forms.TableLayoutPanel();
+            this.planeRoot.Name = "planeRoot";
+            this.planeRoot.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.planeRoot.BackColor = System.Drawing.Color.Black;
+            this.planeRoot.ColumnCount = 2;
+            this.planeRoot.RowCount = 1;
+
+            this.planeRoot.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 75F));
+            this.planeRoot.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25F));
+            this.planeRoot.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+
+            System.Drawing.Color fwButtonBack = System.Drawing.Color.LimeGreen;
+            System.Drawing.Color fwButtonFore = System.Drawing.Color.Black;
+
+            // ---------------- MAIN GRID: your existing fwTable 4x3 ----------------
+            this.fwTable = new System.Windows.Forms.TableLayoutPanel();
+            this.fwTable.Name = "fwTable";
+            this.fwTable.BackColor = System.Drawing.Color.Black;
+            this.fwTable.ColumnCount = 4;
+            this.fwTable.RowCount = 3;
+
+            // IMPORTANT: fixed-size grid (no stretching)
+            this.fwTable.Dock = DockStyle.None;
+            this.fwTable.AutoSize = true;
+            this.fwTable.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+
+            this.fwTable.ColumnStyles.Clear();
+            this.fwTable.RowStyles.Clear();
+
+            for (int i = 0; i < 4; i++)
+                this.fwTable.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, BTN_W));
+
+            for (int i = 0; i < 3; i++)
+                this.fwTable.RowStyles.Add(new RowStyle(SizeType.Absolute, BTN_H));
+
+            // ---------- Row 0 ----------
+            this.btnFW_PreCal = new System.Windows.Forms.Button();
+            this.btnFW_PreCal.Text = "Pre cal";
+            this.btnFW_PreCal.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.btnFW_PreCal.Margin = new System.Windows.Forms.Padding(1);
+            this.btnFW_PreCal.BackColor = fwButtonBack;
+            this.btnFW_PreCal.ForeColor = fwButtonFore;
+            this.btnFW_PreCal.Click += new EventHandler(this.btn_PreCal_Click);
+            this.fwTable.Controls.Add(this.btnFW_PreCal, 0, 0);
+
+            this.btnFW_Auto = MakeBtn("AUTO", this.btnVTOL_Auto_Click, true);
+            this.btnFW_Auto.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.btnFW_Auto.Margin = new System.Windows.Forms.Padding(1);
+            this.btnFW_Auto.BackColor = fwButtonBack;
+            this.btnFW_Auto.ForeColor = fwButtonFore;
+            this.fwTable.Controls.Add(this.btnFW_Auto, 1, 0);
+
+            this.btnFW_Loiter = MakeBtn("Loiter", this.btnVTOL_Loiter_Click, true);
+            this.btnFW_Loiter.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.btnFW_Loiter.Margin = new System.Windows.Forms.Padding(1);
+            this.btnFW_Loiter.BackColor = fwButtonBack;
+            this.btnFW_Loiter.ForeColor = fwButtonFore;
+            this.fwTable.Controls.Add(this.btnFW_Loiter, 2, 0);
+
+            this.btnFW_RTL = MakeBtn("RTL", this.btnVTOL_RTL_Click, true);
+            this.btnFW_RTL.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.btnFW_RTL.Margin = new System.Windows.Forms.Padding(1);
+            this.btnFW_RTL.BackColor = fwButtonBack;
+            this.btnFW_RTL.ForeColor = fwButtonFore;
+            this.fwTable.Controls.Add(this.btnFW_RTL, 3, 0);
+
+            // ---------- Row 1 ----------
+            this.btnFW_TakeoffAlt = new System.Windows.Forms.Button();
+            this.btnFW_TakeoffAlt.Text = "TakeOff Alt";
+            this.btnFW_TakeoffAlt.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.btnFW_TakeoffAlt.Margin = new System.Windows.Forms.Padding(1);
+            this.btnFW_TakeoffAlt.BackColor = fwButtonBack;
+            this.btnFW_TakeoffAlt.ForeColor = fwButtonFore;
+            this.btnFW_TakeoffAlt.Click += new EventHandler(this.btnTkOffALT_Click);
+            this.fwTable.Controls.Add(this.btnFW_TakeoffAlt, 0, 1);
+
+            this.btnFW_FBWA = MakeBtn("FBWA", this.btnVTOL_FBWA_Click, true);
+            this.btnFW_FBWA.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.btnFW_FBWA.Margin = new System.Windows.Forms.Padding(1);
+            this.btnFW_FBWA.BackColor = fwButtonBack;
+            this.btnFW_FBWA.ForeColor = fwButtonFore;
+            this.fwTable.Controls.Add(this.btnFW_FBWA, 1, 1);
+
+            this.btnFW_Guided = MakeBtn("GUIDED", this.btnVTOL_Guided_Click, true);
+            this.btnFW_Guided.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.btnFW_Guided.Margin = new System.Windows.Forms.Padding(1);
+            this.btnFW_Guided.BackColor = fwButtonBack;
+            this.btnFW_Guided.ForeColor = fwButtonFore;
+            this.fwTable.Controls.Add(this.btnFW_Guided, 2, 1);
+
+            this.btnFW_Land = MakeBtn("LAND", this.btnVTOL_Land_Click, true);
+            this.btnFW_Land.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.btnFW_Land.Margin = new System.Windows.Forms.Padding(1);
+            this.btnFW_Land.BackColor = fwButtonBack;
+            this.btnFW_Land.ForeColor = fwButtonFore;
+            this.fwTable.Controls.Add(this.btnFW_Land, 3, 1);
+
+            // ---------- Row 2 ----------
+            this.btnFW_Takeoff = new System.Windows.Forms.Button();
+            this.btnFW_Takeoff.Text = "TakeOff";
+            this.btnFW_Takeoff.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.btnFW_Takeoff.Margin = new System.Windows.Forms.Padding(1);
+            this.btnFW_Takeoff.BackColor = fwButtonBack;
+            this.btnFW_Takeoff.ForeColor = fwButtonFore;
+            this.fwTable.Controls.Add(this.btnFW_Takeoff, 0, 2);
+
+            this.btnFW_FBWB = MakeBtn("FBWB", this.btnVTOL_FBWB_Click, true);
+            this.btnFW_FBWB.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.btnFW_FBWB.Margin = new System.Windows.Forms.Padding(1);
+            this.btnFW_FBWB.BackColor = fwButtonBack;
+            this.btnFW_FBWB.ForeColor = fwButtonFore;
+            this.fwTable.Controls.Add(this.btnFW_FBWB, 1, 2);
+
+            this.btnFW_ResumeMission = new System.Windows.Forms.Button();
+            this.btnFW_ResumeMission.Text = "RESUME MISSION";
+            this.btnFW_ResumeMission.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.btnFW_ResumeMission.Margin = new System.Windows.Forms.Padding(1);
+            this.btnFW_ResumeMission.BackColor = fwButtonBack;
+            this.btnFW_ResumeMission.ForeColor = fwButtonFore;
+            this.fwTable.Controls.Add(this.btnFW_ResumeMission, 2, 2);
+
+            this.btnFW_AbortLanding = new System.Windows.Forms.Button();
+            this.btnFW_AbortLanding.Text = "ABORT LANDING";
+            this.btnFW_AbortLanding.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.btnFW_AbortLanding.Margin = new System.Windows.Forms.Padding(1);
+            this.btnFW_AbortLanding.BackColor = fwButtonBack;
+            this.btnFW_AbortLanding.ForeColor = fwButtonFore;
+            this.fwTable.Controls.Add(this.btnFW_AbortLanding, 3, 2);
+
+            // ---------------- RIGHT OPTIONS: 3 rows ----------------
+            var planeOptionsOuter = new TableLayoutPanel();
+            planeOptionsOuter.BackColor = System.Drawing.Color.Black;
+            planeOptionsOuter.ColumnCount = 1;
+            planeOptionsOuter.RowCount = 3;
+
+            planeOptionsOuter.Dock = DockStyle.None;
+            planeOptionsOuter.AutoSize = true;
+            planeOptionsOuter.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+
+            planeOptionsOuter.ColumnStyles.Clear();
+            planeOptionsOuter.RowStyles.Clear();
+
+            planeOptionsOuter.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, RIGHT_W));
+            planeOptionsOuter.RowStyles.Add(new RowStyle(SizeType.Absolute, BTN_H));
+            planeOptionsOuter.RowStyles.Add(new RowStyle(SizeType.Absolute, BTN_H));
+            planeOptionsOuter.RowStyles.Add(new RowStyle(SizeType.Absolute, BTN_H));
+
+            // IMPORTANT:
+            // If you use the SAME control instances below as panelCopter,
+            // WinForms will MOVE them from panelCopter into panelPlane.
+            // So only do this if that is what you want.
+            // Best is to have plane-specific versions of these controls.
+            //
+            // Example preferred control names:
+            // this.modifyandSetPlaneLoiterRad
+            // this.modifyandSetPlaneAlt
+            // this.modifyandSetPlaneSpeed
+            //
+            // If you DO want to reuse the exact same ones from Copter,
+            // replace the 3 controls below accordingly.
+
+            // ---------- OPTION A: use PLANE-SPECIFIC controls ----------
+            FixSize(this.modifyandSetPlaneLoiterRad);
+            FixSize(this.modifyandSetPlaneAlt);
+            FixSize(this.modifyandSetPlaneSpeed);
+
+            // 
+            // modifyandSetPlaneLoiterRad
+            // 
+            resources.ApplyResources(this.modifyandSetPlaneLoiterRad, "modifyandSetPlaneLoiterRad");
+            this.modifyandSetPlaneLoiterRad.ButtonText = "Set Loiter Rad";
+            this.modifyandSetPlaneLoiterRad.DecimalPlaces = 0;
+            this.modifyandSetPlaneLoiterRad.Increment = new decimal(new int[] {
+            1,
+            0,
+            0,
+            0});
+            this.modifyandSetPlaneLoiterRad.Maximum = new decimal(new int[] {
+            10000,
+            0,
+            0,
+            0});
+            this.modifyandSetPlaneLoiterRad.Minimum = new decimal(new int[] {
+            10000,
+            0,
+            0,
+            -2147483648});
+            this.modifyandSetPlaneLoiterRad.Name = "modifyandSetPlaneLoiterRad";
+            this.modifyandSetPlaneLoiterRad.Value = new decimal(new int[] {
+            100,
+            0,
+            0,
+            0});
+            this.modifyandSetPlaneLoiterRad.Click += new System.EventHandler(this.modifyandSetLoiterRad_Click);
+
+            // 
+            // modifyandSetPlaneSpeed
+            // 
+            resources.ApplyResources(this.modifyandSetPlaneSpeed, "modifyandSetPlaneSpeed");
+            this.modifyandSetPlaneSpeed.ButtonText = "Change Speed";
+            this.modifyandSetPlaneSpeed.DecimalPlaces = 1;
+            this.modifyandSetPlaneSpeed.Increment = new decimal(new int[] {
+            1,
+            0,
+            0,
+            0});
+            this.modifyandSetPlaneSpeed.Maximum = new decimal(new int[] {
+            1000,
+            0,
+            0,
+            0});
+            this.modifyandSetPlaneSpeed.Minimum = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
+            this.modifyandSetPlaneSpeed.Name = "modifyandSetPlaneSpeed";
+            this.modifyandSetPlaneSpeed.Value = new decimal(new int[] {
+            100,
+            0,
+            0,
+            0});
+            this.modifyandSetPlaneSpeed.Click += new System.EventHandler(this.modifyandSetSpeed_Click);
+            this.modifyandSetPlaneSpeed.ParentChanged += new System.EventHandler(this.modifyandSetSpeed_ParentChanged);
+
+            // 
+            // modifyandSetPlaneAlt
+            // 
+            resources.ApplyResources(this.modifyandSetPlaneAlt, "modifyandSetPlaneAlt");
+            this.modifyandSetPlaneAlt.ButtonText = "Change Alt";
+            this.modifyandSetPlaneAlt.DecimalPlaces = 1;
+            this.modifyandSetPlaneAlt.Increment = new decimal(new int[] {
+            1,
+            0,
+            0,
+            0});
+            this.modifyandSetPlaneAlt.Maximum = new decimal(new int[] {
+            10000,
+            0,
+            0,
+            0});
+            this.modifyandSetPlaneAlt.Minimum = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
+            this.modifyandSetPlaneAlt.Name = "modifyandSetPlaneAlt";
+            this.modifyandSetPlaneAlt.Value = new decimal(new int[] {
+            100,
+            0,
+            0,
+            0});
+            this.modifyandSetPlaneAlt.Click += new System.EventHandler(this.modifyandSetAlt_Click);
+
+            planeOptionsOuter.Controls.Add(this.modifyandSetPlaneLoiterRad, 0, 0);
+            planeOptionsOuter.Controls.Add(this.modifyandSetPlaneAlt, 0, 1);
+            planeOptionsOuter.Controls.Add(this.modifyandSetPlaneSpeed, 0, 2);
+
+            // ---------------- ADD LEFT + RIGHT into planeRoot (CENTERED) ----------------
+            this.planeRoot.Controls.Add(CenterWrap(this.fwTable), 0, 0);
+            this.planeRoot.Controls.Add(CenterWrap(planeOptionsOuter), 1, 0);
+
+            // finally add root to panelPlane
+            this.panelPlane.Controls.Add(this.planeRoot);
+
+            // ---------------- panelVTOL ----------------
+            this.panelVTOL = new System.Windows.Forms.Panel();
+            this.panelVTOL.Name = "panelVTOL";
+            this.panelVTOL.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.panelVTOL.Visible = false;
+
+            // ---------------- root layout: 3 columns ----------------
+            this.vtolRoot = new System.Windows.Forms.TableLayoutPanel();
+            this.vtolRoot.Name = "vtolRoot";
+            this.vtolRoot.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.vtolRoot.BackColor = System.Drawing.Color.Black;
+            this.vtolRoot.ColumnCount = 3;
+            this.vtolRoot.RowCount = 1;
+
+            // main grid | Q modes | options
+            this.vtolRoot.ColumnStyles.Add(
+                new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.vtolRoot.ColumnStyles.Add(
+                new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25F));
+            this.vtolRoot.ColumnStyles.Add(
+                new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25F));
+
+            this.vtolRoot.RowStyles.Add(
+                new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+
+            System.Drawing.Color vtolButtonBack = System.Drawing.Color.LimeGreen;
+            System.Drawing.Color vtolButtonFore = System.Drawing.Color.Black;
+
+            // ==================================================================
+            // 1) MAIN GRID: 4x3  (pre cal -> abort landing)
+            // ==================================================================
+            this.vtolMainTable = new System.Windows.Forms.TableLayoutPanel();
+            this.vtolMainTable.Name = "vtolMainTable";
+            this.vtolMainTable.BackColor = System.Drawing.Color.Black;
+            this.vtolMainTable.Dock = DockStyle.None;
+            this.vtolMainTable.AutoSize = true;
+            this.vtolMainTable.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            this.vtolMainTable.ColumnCount = 4;
+            this.vtolMainTable.RowCount = 3;
+
+            this.vtolMainTable.ColumnStyles.Clear();
+            this.vtolMainTable.RowStyles.Clear();
+
+            for (int i = 0; i < 4; i++)
+                this.vtolMainTable.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, BTN_W));
+
+            for (int i = 0; i < 3; i++)
+                this.vtolMainTable.RowStyles.Add(new RowStyle(SizeType.Absolute, BTN_H));
+
+            // --- Row 0 ---
+            this.btnVTOL_PreCal = new System.Windows.Forms.Button();
+            this.btnVTOL_PreCal.Text = "Pre cal";
+            this.btnVTOL_PreCal.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.btnVTOL_PreCal.Margin = new System.Windows.Forms.Padding(1);
+            this.btnVTOL_PreCal.BackColor = vtolButtonBack;
+            this.btnVTOL_PreCal.ForeColor = vtolButtonFore;
+            this.btnVTOL_PreCal.Click += new EventHandler(this.btn_PreCal_Click);
+            this.vtolMainTable.Controls.Add(this.btnVTOL_PreCal, 0, 0);
+
+            this.btnVTOL_Auto = MakeBtn("AUTO", this.btnVTOL_Auto_Click, true);
+            this.btnVTOL_Auto.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.btnVTOL_Auto.Margin = new System.Windows.Forms.Padding(1);
+            this.btnVTOL_Auto.BackColor = vtolButtonBack;
+            this.btnVTOL_Auto.ForeColor = vtolButtonFore;
+            this.vtolMainTable.Controls.Add(this.btnVTOL_Auto, 1, 0);
+
+            this.btnVTOL_Loiter = MakeBtn("LOITER", this.btnVTOL_Loiter_Click, true);
+            this.btnVTOL_Loiter.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.btnVTOL_Loiter.Margin = new System.Windows.Forms.Padding(1);
+            this.btnVTOL_Loiter.BackColor = vtolButtonBack;
+            this.btnVTOL_Loiter.ForeColor = vtolButtonFore;
+            this.vtolMainTable.Controls.Add(this.btnVTOL_Loiter, 2, 0);
+
+            this.btnVTOL_RTL = MakeBtn("RTL", this.btnVTOL_RTL_Click, true);
+            this.btnVTOL_RTL.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.btnVTOL_RTL.Margin = new System.Windows.Forms.Padding(1);
+            this.btnVTOL_RTL.BackColor = vtolButtonBack;
+            this.btnVTOL_RTL.ForeColor = vtolButtonFore;
+            this.vtolMainTable.Controls.Add(this.btnVTOL_RTL, 3, 0);
+
+            // --- Row 1 ---
+            this.btnVTOL_TakeoffAlt = new System.Windows.Forms.Button();
+            this.btnVTOL_TakeoffAlt.Text = "TakeOff Alt";
+            this.btnVTOL_TakeoffAlt.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.btnVTOL_TakeoffAlt.Margin = new System.Windows.Forms.Padding(1);
+            this.btnVTOL_TakeoffAlt.BackColor = vtolButtonBack;
+            this.btnVTOL_TakeoffAlt.ForeColor = vtolButtonFore;
+            this.btnVTOL_TakeoffAlt.Click += new EventHandler(this.btnTkOffALT_Click);
+            this.vtolMainTable.Controls.Add(this.btnVTOL_TakeoffAlt, 0, 1);
+
+            this.btnVTOL_FBWA = MakeBtn("FBWA", this.btnVTOL_FBWA_Click, true);
+            this.btnVTOL_FBWA.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.btnVTOL_FBWA.Margin = new System.Windows.Forms.Padding(1);
+            this.btnVTOL_FBWA.BackColor = vtolButtonBack;
+            this.btnVTOL_FBWA.ForeColor = vtolButtonFore;
+            this.vtolMainTable.Controls.Add(this.btnVTOL_FBWA, 1, 1);
+
+            this.btnVTOL_Guided = MakeBtn("GUIDED", this.btnVTOL_Guided_Click, true);
+            this.btnVTOL_Guided.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.btnVTOL_Guided.Margin = new System.Windows.Forms.Padding(1);
+            this.btnVTOL_Guided.BackColor = vtolButtonBack;
+            this.btnVTOL_Guided.ForeColor = vtolButtonFore;
+            this.vtolMainTable.Controls.Add(this.btnVTOL_Guided, 2, 1);
+
+            this.btnVTOL_Land = MakeBtn("LAND", this.btnVTOL_Land_Click, true);
+            this.btnVTOL_Land.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.btnVTOL_Land.Margin = new System.Windows.Forms.Padding(1);
+            this.btnVTOL_Land.BackColor = vtolButtonBack;
+            this.btnVTOL_Land.ForeColor = vtolButtonFore;
+            this.vtolMainTable.Controls.Add(this.btnVTOL_Land, 3, 1);
+
+            // --- Row 2 ---
+            this.btnVTOL_Takeoff = new System.Windows.Forms.Button();
+            this.btnVTOL_Takeoff.Text = "TakeOff";
+            this.btnVTOL_Takeoff.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.btnVTOL_Takeoff.Margin = new System.Windows.Forms.Padding(1);
+            this.btnVTOL_Takeoff.BackColor = vtolButtonBack;
+            this.btnVTOL_Takeoff.ForeColor = vtolButtonFore;
+            this.vtolMainTable.Controls.Add(this.btnVTOL_Takeoff, 0, 2);
+
+            this.btnVTOL_FBWB = MakeBtn("FBWB", this.btnVTOL_FBWB_Click, true);
+            this.btnVTOL_FBWB.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.btnVTOL_FBWB.Margin = new System.Windows.Forms.Padding(1);
+            this.btnVTOL_FBWB.BackColor = vtolButtonBack;
+            this.btnVTOL_FBWB.ForeColor = vtolButtonFore;
+            this.vtolMainTable.Controls.Add(this.btnVTOL_FBWB, 1, 2);
+
+            this.btnVTOL_ResumeMission = new System.Windows.Forms.Button();
+            this.btnVTOL_ResumeMission.Text = "RESUME MISSION";
+            this.btnVTOL_ResumeMission.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.btnVTOL_ResumeMission.Margin = new System.Windows.Forms.Padding(1);
+            this.btnVTOL_ResumeMission.BackColor = vtolButtonBack;
+            this.btnVTOL_ResumeMission.ForeColor = vtolButtonFore;
+            this.vtolMainTable.Controls.Add(this.btnVTOL_ResumeMission, 2, 2);
+
+            this.btnVTOL_AbortLanding = new System.Windows.Forms.Button();
+            this.btnVTOL_AbortLanding.Text = "ABORT LANDING";
+            this.btnVTOL_AbortLanding.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.btnVTOL_AbortLanding.Margin = new System.Windows.Forms.Padding(1);
+            this.btnVTOL_AbortLanding.BackColor = vtolButtonBack;
+            this.btnVTOL_AbortLanding.ForeColor = vtolButtonFore;
+            this.vtolMainTable.Controls.Add(this.btnVTOL_AbortLanding, 3, 2);
+
+            // add main grid to root
+            this.vtolRoot.Controls.Add(CenterWrap(this.vtolMainTable), 0, 0);
+
+            // ==================================================================
+            // 2) Q GRID: 2x2  (QHOVER, QRTL, QLOITER, QLAND)
+            // ==================================================================
+            this.vtolQTable = new System.Windows.Forms.TableLayoutPanel();
+            this.vtolQTable.Name = "vtolQTable";
+            this.vtolQTable.BackColor = System.Drawing.Color.Black;
+            this.vtolQTable.Dock = DockStyle.None;
+            this.vtolQTable.AutoSize = true;
+            this.vtolQTable.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            this.vtolQTable.ColumnCount = 2;
+            this.vtolQTable.RowCount = 2;
+
+            this.vtolQTable.ColumnStyles.Clear();
+            this.vtolQTable.RowStyles.Clear();
+
+            this.vtolQTable.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, BTN_W));
+            this.vtolQTable.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, BTN_W));
+            this.vtolQTable.RowStyles.Add(new RowStyle(SizeType.Absolute, BTN_H));
+            this.vtolQTable.RowStyles.Add(new RowStyle(SizeType.Absolute, BTN_H));
+
+            // Row 0
+            this.btnVTOL_QHover = MakeBtn("QHOVER", this.btnVTOL_QHover_Click, true);
+            this.btnVTOL_QHover.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.btnVTOL_QHover.Margin = new System.Windows.Forms.Padding(1);
+            this.btnVTOL_QHover.BackColor = vtolButtonBack;
+            this.btnVTOL_QHover.ForeColor = vtolButtonFore;
+            this.vtolQTable.Controls.Add(this.btnVTOL_QHover, 0, 0);
+
+            this.btnVTOL_QRTL = MakeBtn("QRTL", this.btnVTOL_QRTL_Click, true);
+            this.btnVTOL_QRTL.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.btnVTOL_QRTL.Margin = new System.Windows.Forms.Padding(1);
+            this.btnVTOL_QRTL.BackColor = vtolButtonBack;
+            this.btnVTOL_QRTL.ForeColor = vtolButtonFore;
+            this.vtolQTable.Controls.Add(this.btnVTOL_QRTL, 1, 0);
+            this.btnVTOL_QRTL.Click += new EventHandler(this.btnVTOL_QRTL_Click);
+
+            // Row 1
+            this.btnVTOL_QLoiter = MakeBtn("QLOITER", this.btnVTOL_QLoiter_Click, true);
+            this.btnVTOL_QLoiter.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.btnVTOL_QLoiter.Margin = new System.Windows.Forms.Padding(1);
+            this.btnVTOL_QLoiter.BackColor = vtolButtonBack;
+            this.btnVTOL_QLoiter.ForeColor = vtolButtonFore;
+            this.vtolQTable.Controls.Add(this.btnVTOL_QLoiter, 0, 1);
+
+            this.btnVTOL_QLand = MakeBtn("QLAND", this.btnVTOL_QLand_Click, true);
+            this.btnVTOL_QLand.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.btnVTOL_QLand.Margin = new System.Windows.Forms.Padding(1);
+            this.btnVTOL_QLand.BackColor = vtolButtonBack;
+            this.btnVTOL_QLand.ForeColor = vtolButtonFore;
+            this.vtolQTable.Controls.Add(this.btnVTOL_QLand, 1, 1);
+
+            // add Q grid to root
+            this.vtolRoot.Controls.Add(CenterWrap(this.vtolQTable), 1, 0);
+
+            // ==================================================================
+            // 3) RIGHT OPTIONS: 3 rows
+            // ==================================================================
+            var vtolOptionsOuter = new TableLayoutPanel();
+            vtolOptionsOuter.BackColor = System.Drawing.Color.Black;
+            vtolOptionsOuter.ColumnCount = 1;
+            vtolOptionsOuter.RowCount = 3;
+
+            vtolOptionsOuter.Dock = DockStyle.None;
+            vtolOptionsOuter.AutoSize = true;
+            vtolOptionsOuter.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+
+            vtolOptionsOuter.ColumnStyles.Clear();
+            vtolOptionsOuter.RowStyles.Clear();
+
+            vtolOptionsOuter.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, RIGHT_W));
+            vtolOptionsOuter.RowStyles.Add(new RowStyle(SizeType.Absolute, BTN_H));
+            vtolOptionsOuter.RowStyles.Add(new RowStyle(SizeType.Absolute, BTN_H));
+            vtolOptionsOuter.RowStyles.Add(new RowStyle(SizeType.Absolute, BTN_H));
+
+            // use VTOL-specific ModifyandSet controls
+            FixSize(this.modifyandSetVTOLLoiterRad);
+            FixSize(this.modifyandSetVTOLAlt);
+            FixSize(this.modifyandSetVTOLSpeed);
+            // 
+            // modifyandSetVTOLLoiterRad
+            // 
+            resources.ApplyResources(this.modifyandSetVTOLLoiterRad, "modifyandSetVTOLLoiterRad");
+            this.modifyandSetVTOLLoiterRad.ButtonText = "Set Loiter Rad";
+            this.modifyandSetVTOLLoiterRad.DecimalPlaces = 0;
+            this.modifyandSetVTOLLoiterRad.Increment = new decimal(new int[] {
+            1,
+            0,
+            0,
+            0});
+            this.modifyandSetVTOLLoiterRad.Maximum = new decimal(new int[] {
+            10000,
+            0,
+            0,
+            0});
+            this.modifyandSetVTOLLoiterRad.Minimum = new decimal(new int[] {
+            10000,
+            0,
+            0,
+            -2147483648});
+            this.modifyandSetVTOLLoiterRad.Name = "modifyandSetVTOLLoiterRad";
+            this.modifyandSetVTOLLoiterRad.Value = new decimal(new int[] {
+            100,
+            0,
+            0,
+            0});
+            this.modifyandSetVTOLLoiterRad.Click += new System.EventHandler(this.modifyandSetLoiterRad_Click);
+            // 
+            // modifyandSetVTOLSpeed
+            // 
+            resources.ApplyResources(this.modifyandSetVTOLSpeed, "modifyandSetVTOLSpeed");
+            this.modifyandSetVTOLSpeed.ButtonText = "Change Speed";
+            this.modifyandSetVTOLSpeed.DecimalPlaces = 1;
+            this.modifyandSetVTOLSpeed.Increment = new decimal(new int[] {
+            1,
+            0,
+            0,
+            0});
+            this.modifyandSetVTOLSpeed.Maximum = new decimal(new int[] {
+            1000,
+            0,
+            0,
+            0});
+            this.modifyandSetVTOLSpeed.Minimum = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
+            this.modifyandSetVTOLSpeed.Name = "modifyandSetVTOLSpeed";
+            this.modifyandSetVTOLSpeed.Value = new decimal(new int[] {
+            100,
+            0,
+            0,
+            0});
+            this.modifyandSetVTOLSpeed.Click += new System.EventHandler(this.modifyandSetSpeed_Click);
+            this.modifyandSetVTOLSpeed.ParentChanged += new System.EventHandler(this.modifyandSetSpeed_ParentChanged);
+            // 
+            // modifyandSetVTOLAlt
+            // 
+            resources.ApplyResources(this.modifyandSetVTOLAlt, "modifyandSetVTOLAlt");
+            this.modifyandSetVTOLAlt.ButtonText = "Change Alt";
+            this.modifyandSetVTOLAlt.DecimalPlaces = 1;
+            this.modifyandSetVTOLAlt.Increment = new decimal(new int[] {
+            1,
+            0,
+            0,
+            0});
+            this.modifyandSetVTOLAlt.Maximum = new decimal(new int[] {
+            10000,
+            0,
+            0,
+            0});
+            this.modifyandSetVTOLAlt.Minimum = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
+            this.modifyandSetVTOLAlt.Name = "modifyandSetVTOLAlt";
+            this.modifyandSetVTOLAlt.Value = new decimal(new int[] {
+            100,
+            0,
+            0,
+            0});
+            this.modifyandSetVTOLAlt.Click += new System.EventHandler(this.modifyandSetAlt_Click);
+
+            vtolOptionsOuter.Controls.Add(this.modifyandSetVTOLLoiterRad, 0, 0);
+            vtolOptionsOuter.Controls.Add(this.modifyandSetVTOLAlt, 0, 1);
+            vtolOptionsOuter.Controls.Add(this.modifyandSetVTOLSpeed, 0, 2);
+
+            // add options to root
+            this.vtolRoot.Controls.Add(CenterWrap(vtolOptionsOuter), 2, 0);
+
+            // ---------------- add root to panel ----------------
+            this.panelVTOL.Controls.Add(this.vtolRoot);
+
+            this.ControlPanel.Controls.Add(this.panelCopter);
+            this.ControlPanel.Controls.Add(this.panelPlane);
+            this.ControlPanel.Controls.Add(this.panelVTOL);
+            // km end
             // 
             // FlightData
             // 
@@ -2977,7 +3952,7 @@ namespace MissionPlanner.GCSViews
 
         }
 
-  
+
 
         private System.Windows.Forms.BindingSource bindingSource1;
         private System.Windows.Forms.Timer ZedGraphTimer;
@@ -3040,6 +4015,12 @@ namespace MissionPlanner.GCSViews
         private Controls.MyButton BUT_ARM;
         private Controls.ModifyandSet modifyandSetAlt;
         private Controls.ModifyandSet modifyandSetSpeed;
+        // KM code
+        private Controls.ModifyandSet modifyandSetPlaneAlt;
+        private Controls.ModifyandSet modifyandSetPlaneSpeed;
+        private Controls.ModifyandSet modifyandSetVTOLAlt;
+        private Controls.ModifyandSet modifyandSetVTOLSpeed;
+        // KM end
         private System.Windows.Forms.ToolStripMenuItem triggerCameraToolStripMenuItem;
         private Controls.MyTrackBar TRK_zoom;
         private Label LBL_logfn;
@@ -3129,6 +4110,10 @@ namespace MissionPlanner.GCSViews
         private System.Windows.Forms.ToolStripMenuItem loadFileToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem PointCameraCoordsToolStripMenuItem1;
         private Controls.ModifyandSet modifyandSetLoiterRad;
+        // KM code
+        private Controls.ModifyandSet modifyandSetPlaneLoiterRad;
+        private Controls.ModifyandSet modifyandSetVTOLLoiterRad;
+        // KM end
         private System.Windows.Forms.ToolStripMenuItem onOffCameraOverlapToolStripMenuItem;
         private System.Windows.Forms.ContextMenuStrip contextMenuStripQuickView;
         private System.Windows.Forms.ToolStripMenuItem setViewCountToolStripMenuItem;
@@ -3210,5 +4195,94 @@ namespace MissionPlanner.GCSViews
         private ToolStripMenuItem gimbalVideoFullSizedToolStripMenuItem;
         private ToolStripMenuItem gimbalVideoMiniToolStripMenuItem;
         private ToolStripMenuItem gimbalVideoPopOutToolStripMenuItem;
+        // km code
+        private System.Windows.Forms.Panel ControlPanel;
+        private System.Windows.Forms.Panel panelCopter;
+        private System.Windows.Forms.Panel panelPlane;
+        private System.Windows.Forms.Panel panelVTOL;
+
+        private System.Windows.Forms.TableLayoutPanel vtolTable;
+
+        private System.Windows.Forms.Button btnVTOL_PreCal;
+        private System.Windows.Forms.Button btnVTOL_TakeoffAlt;
+        private System.Windows.Forms.Button btnVTOL_Takeoff;
+        private System.Windows.Forms.Button btnVTOL_AccCal;
+        private System.Windows.Forms.Button btnVTOL_CompassCal;
+        private System.Windows.Forms.Button btnVTOL_Joystick;
+        private System.Windows.Forms.Button btnVTOL_Auto;
+        private System.Windows.Forms.Button btnVTOL_Loiter;
+        private System.Windows.Forms.Button btnVTOL_RTL;
+        private System.Windows.Forms.Button btnVTOL_QHover;
+        private System.Windows.Forms.Button btnVTOL_QRTL;
+        private System.Windows.Forms.Button btnVTOL_FBWA;
+        private System.Windows.Forms.Button btnVTOL_FBWB;
+        private System.Windows.Forms.Button btnVTOL_Guided;
+        private System.Windows.Forms.Button btnVTOL_Land;
+        private System.Windows.Forms.Button btnVTOL_ResumeMission;
+        private System.Windows.Forms.Button btnVTOL_AbortLanding;
+        private System.Windows.Forms.TableLayoutPanel vtolRoot;
+        private System.Windows.Forms.TableLayoutPanel vtolCalibTable;
+        private System.Windows.Forms.TableLayoutPanel vtolMainTable;
+        private System.Windows.Forms.TableLayoutPanel vtolQTable;
+        private System.Windows.Forms.Button btnVTOL_QLoiter;
+        private System.Windows.Forms.Button btnVTOL_QLand;
+        private System.Windows.Forms.TableLayoutPanel fwTable;
+
+        private System.Windows.Forms.Button btnFW_PreCal;
+        private System.Windows.Forms.Button btnFW_TakeoffAlt;
+        private System.Windows.Forms.Button btnFW_Takeoff;
+        private System.Windows.Forms.Button btnFW_Auto;
+        private System.Windows.Forms.Button btnFW_Loiter;
+        private System.Windows.Forms.Button btnFW_RTL;
+        private System.Windows.Forms.Button btnFW_FBWA;
+        private System.Windows.Forms.Button btnFW_FBWB;
+        private System.Windows.Forms.Button btnFW_Guided;
+        private System.Windows.Forms.Button btnFW_Land;
+        private System.Windows.Forms.Button btnFW_ResumeMission;
+        private System.Windows.Forms.Button btnFW_AbortLanding;
+        private System.Windows.Forms.Button btnFW_Joystick;
+        private System.Windows.Forms.TableLayoutPanel planeRoot;
+        private System.Windows.Forms.TableLayoutPanel planeCalibTable;
+
+        private System.Windows.Forms.Button btnFW_RTLAlt;
+        private System.Windows.Forms.Button btnFW_AccCal;
+        private System.Windows.Forms.Button btnFW_CompassCal;
+
+        private System.Windows.Forms.TableLayoutPanel copterRoot;
+        private System.Windows.Forms.TableLayoutPanel CalibTable;
+        private System.Windows.Forms.TableLayoutPanel copterMainTable;
+
+        private System.Windows.Forms.Button btnCopter_RTLAlt;
+        private System.Windows.Forms.Button btnCopter_AccCal;
+        private System.Windows.Forms.Button btnCopter_CompassCal;
+
+        private System.Windows.Forms.Button btnCopter_Auto;
+        private System.Windows.Forms.Button btnCopter_Guided;
+        private System.Windows.Forms.Button btnCopter_Loiter;
+        private System.Windows.Forms.Button btnCopter_RTL;
+        private System.Windows.Forms.Button btnCopter_Land;
+        private System.Windows.Forms.Button btnCopter_Joystick;
+
+        private System.Windows.Forms.Button btnCopter_PosHold;
+        private System.Windows.Forms.Button btnCopter_ResumeMission;
+        private System.Windows.Forms.Button btnCopter_RestartMission;
+        private System.Windows.Forms.Button btnCopter_SetWP;
+        private System.Windows.Forms.Button btnCopter_AbortLanding;
+
+        private System.Windows.Forms.NumericUpDown numCopter_HomeAlt;
+        private System.Windows.Forms.Button btnCopter_SetHomeAlt;
+
+        private System.Windows.Forms.NumericUpDown numCopter_ChangeSpeed;
+        private System.Windows.Forms.Button btnCopter_ChangeSpeed;
+        private Button activeModeButton = null;
+        private readonly Dictionary<Button, (System.Drawing.Color back, System.Drawing.Color fore, bool useVSB)> normalLook
+            = new Dictionary<Button, (System.Drawing.Color, System.Drawing.Color, bool)>();
+        private System.Windows.Forms.Button btnCopter_AltHold;
+        private System.Windows.Forms.Button btnCopter_MissionStart;
+
+        public System.Windows.Forms.TabPage tabPrecal;
+        public System.Windows.Forms.TabPage tabInfo;
+
+        // km end
     }
 }

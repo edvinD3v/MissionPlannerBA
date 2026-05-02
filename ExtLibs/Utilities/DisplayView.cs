@@ -48,6 +48,9 @@ namespace MissionPlanner.Utilities
 
         //flight Data view
         public Boolean displayAnenometer { get; set; }
+        // km code
+        public Boolean displayPrecalTab { get; set; }
+        // km end
         public Boolean displayQuickTab { get; set; }
         public Boolean displayPreFlightTab { get; set; }
         public Boolean displayAdvActionsTab { get; set; }
@@ -143,6 +146,9 @@ namespace MissionPlanner.Utilities
 
             //flight Data view
             displayAnenometer = true;
+            // km code
+            displayPrecalTab = true;
+            // km end
             displayQuickTab = true;
             displayPreFlightTab = true;
             displayAdvActionsTab = false;
@@ -276,6 +282,9 @@ namespace MissionPlanner.Utilities
 
                 //flight Data view
                 displayAnenometer = true,
+                // km code
+                displayPrecalTab = true,
+                // km end
                 displayQuickTab = true,
                 displayPreFlightTab = true,
                 displayAdvActionsTab = false,
@@ -363,6 +372,9 @@ namespace MissionPlanner.Utilities
 
                 //flight Data view
                 displayAnenometer = true,
+                // km code
+                displayPrecalTab = true,
+                // km end
                 displayQuickTab = true,
                 displayPreFlightTab = true,
                 displayAdvActionsTab = true,

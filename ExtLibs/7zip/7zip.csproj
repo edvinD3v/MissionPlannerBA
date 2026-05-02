@@ -10,7 +10,8 @@
     <DebugSymbols>True</DebugSymbols>
     <Description>7zip</Description>
     <NeutralLanguage>en</NeutralLanguage>
-
+    <Platforms>AnyCPU;x86</Platforms>
+	
   </PropertyGroup>
 
   <ItemGroup>

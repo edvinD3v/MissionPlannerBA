@@ -49,6 +49,11 @@ namespace MissionPlanner
             this.MenuConfigTune = new System.Windows.Forms.ToolStripButton();
             this.MenuSimulation = new System.Windows.Forms.ToolStripButton();
             this.MenuHelp = new System.Windows.Forms.ToolStripButton();
+            // km code
+            this.SpacerLeft = new System.Windows.Forms.ToolStripLabel();
+            this.ArmDisarmButton = new System.Windows.Forms.ToolStripButton();
+            this.SpacerRight = new System.Windows.Forms.ToolStripLabel();
+            // km end
             this.MenuConnect = new System.Windows.Forms.ToolStripButton();
             this.toolStripConnectionControl = new MissionPlanner.Controls.ToolStripConnectionControl();
             this.MenuArduPilot = new System.Windows.Forms.ToolStripButton();
@@ -73,6 +78,11 @@ namespace MissionPlanner
             this.MenuConfigTune,
             this.MenuSimulation,
             this.MenuHelp,
+            // km code
+            this.SpacerLeft,
+            this.ArmDisarmButton,
+            this.SpacerRight,
+            // km end
             this.MenuConnect,
             this.toolStripConnectionControl,
             this.MenuArduPilot});
@@ -126,23 +136,33 @@ namespace MissionPlanner
             this.connectionListToolStripMenuItem.Click += new System.EventHandler(this.connectionListToolStripMenuItem_Click);
             // 
             // MenuFlightData
-            // 
+            //
+            // km code 1 linija
+            this.MenuFlightData.BackColor = System.Drawing.SystemColors.Control;
             this.MenuFlightData.ForeColor = System.Drawing.SystemColors.ControlLight;
             resources.ApplyResources(this.MenuFlightData, "MenuFlightData");
+            // km code 1 linija
+            this.MenuFlightData.Text = "Flying";
             this.MenuFlightData.Margin = new System.Windows.Forms.Padding(0);
             this.MenuFlightData.Name = "MenuFlightData";
             this.MenuFlightData.Click += new System.EventHandler(this.MenuFlightData_Click);
             // 
             // MenuFlightPlanner
             // 
+            // km code 1 linija
+            this.MenuFlightPlanner.BackColor = System.Drawing.SystemColors.Control;
             this.MenuFlightPlanner.ForeColor = System.Drawing.SystemColors.ControlLight;
             resources.ApplyResources(this.MenuFlightPlanner, "MenuFlightPlanner");
+            // km code 1 linija
+            this.MenuFlightPlanner.Text = "Planning";
             this.MenuFlightPlanner.Margin = new System.Windows.Forms.Padding(0);
             this.MenuFlightPlanner.Name = "MenuFlightPlanner";
             this.MenuFlightPlanner.Click += new System.EventHandler(this.MenuFlightPlanner_Click);
             // 
             // MenuInitConfig
             // 
+            // km code 1 linija
+            this.MenuInitConfig.BackColor = System.Drawing.SystemColors.Control;
             this.MenuInitConfig.ForeColor = System.Drawing.SystemColors.ControlLight;
             resources.ApplyResources(this.MenuInitConfig, "MenuInitConfig");
             this.MenuInitConfig.Margin = new System.Windows.Forms.Padding(0);
@@ -151,6 +171,8 @@ namespace MissionPlanner
             // 
             // MenuConfigTune
             // 
+            // km code 1 linija
+            this.MenuConfigTune.BackColor = System.Drawing.SystemColors.Control;
             this.MenuConfigTune.ForeColor = System.Drawing.SystemColors.ControlLight;
             resources.ApplyResources(this.MenuConfigTune, "MenuConfigTune");
             this.MenuConfigTune.Margin = new System.Windows.Forms.Padding(0);
@@ -159,19 +181,47 @@ namespace MissionPlanner
             // 
             // MenuSimulation
             // 
+            // km code 1 linija
+            this.MenuSimulation.BackColor = System.Drawing.SystemColors.Control;
             this.MenuSimulation.ForeColor = System.Drawing.SystemColors.ControlLight;
             resources.ApplyResources(this.MenuSimulation, "MenuSimulation");
+            // km code 1 linija
+            this.MenuSimulation.Text = "Sim";
             this.MenuSimulation.Margin = new System.Windows.Forms.Padding(0);
             this.MenuSimulation.Name = "MenuSimulation";
             this.MenuSimulation.Click += new System.EventHandler(this.MenuSimulation_Click);
             // 
             // MenuHelp
             // 
+            // km code 1 linija
+            this.MenuHelp.BackColor = System.Drawing.SystemColors.Control;
             this.MenuHelp.ForeColor = System.Drawing.SystemColors.ControlLight;
             resources.ApplyResources(this.MenuHelp, "MenuHelp");
+            // km code 1 linija
+            this.MenuHelp.Text = "Support";
             this.MenuHelp.Margin = new System.Windows.Forms.Padding(0);
             this.MenuHelp.Name = "MenuHelp";
             this.MenuHelp.Click += new System.EventHandler(this.MenuHelp_Click);
+            // km code 
+            // SpacerLeft
+            // 
+            resources.ApplyResources(this.SpacerLeft, "SpacerLeft");
+            this.SpacerLeft.Name = "SpacerLeft";
+            // 
+            // ArmDisarmButton
+            // 
+            resources.ApplyResources(this.ArmDisarmButton, "ArmDisarmButton");
+            this.ArmDisarmButton.ForeColor = System.Drawing.SystemColors.ControlLight;
+            this.ArmDisarmButton.Image = global::MissionPlanner.Properties.Resources.red_bg;
+            this.ArmDisarmButton.Name = "ArmDisarmButton";
+            this.ArmDisarmButton.TextDirection = System.Windows.Forms.ToolStripTextDirection.Horizontal;
+            this.ArmDisarmButton.Click += new System.EventHandler(this.ArmDisarmButton_Click);
+            // 
+            // SpacerRight
+            // 
+            resources.ApplyResources(this.SpacerRight, "SpacerRight");
+            this.SpacerRight.Name = "SpacerRight";
+            // km end
             // 
             // MenuConnect
             // 
@@ -198,7 +248,7 @@ namespace MissionPlanner
             this.MenuArduPilot.BackColor = System.Drawing.Color.Transparent;
             this.MenuArduPilot.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Image;
             this.MenuArduPilot.ForeColor = System.Drawing.Color.White;
-            this.MenuArduPilot.Image = global::MissionPlanner.Properties.Resources._0d92fed790a3a70170e61a86db103f399a595c70;
+            this.MenuArduPilot.Image = global::MissionPlanner.Properties.Resources.Patrio_png;
             this.MenuArduPilot.Margin = new System.Windows.Forms.Padding(0);
             this.MenuArduPilot.Name = "MenuArduPilot";
             this.MenuArduPilot.Click += new System.EventHandler(this.MenuArduPilot_Click);
@@ -207,6 +257,8 @@ namespace MissionPlanner
             // 
             resources.ApplyResources(this.menu, "menu");
             this.menu.Name = "menu";
+            // km code 1 linija
+            this.menu.TextColorNotEnabled = System.Drawing.Color.FromArgb(((int)(((byte)(64)))), ((int)(((byte)(87)))), ((int)(((byte)(4)))));
             this.menu.UseVisualStyleBackColor = true;
             this.menu.MouseEnter += new System.EventHandler(this.menu_MouseEnter);
             // 
@@ -264,5 +316,10 @@ namespace MissionPlanner
         public System.Windows.Forms.ToolStripButton MenuHelp;
         public System.Windows.Forms.ToolStripButton MenuArduPilot;
         public Controls.Status status1;
+        // km code
+        private System.Windows.Forms.ToolStripButton ArmDisarmButton;
+        private System.Windows.Forms.ToolStripLabel SpacerLeft;
+        private System.Windows.Forms.ToolStripLabel SpacerRight;
+        // km end
     }
 }

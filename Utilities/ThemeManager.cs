@@ -59,6 +59,8 @@ namespace MissionPlanner.Utilities
         {
             colors = new ThemeColorList();
         }
+        // km code zakomentarisano
+        /*
         public void InitColors()
         {
             iconSet = IconSet.BurnKermitIconSet;
@@ -88,14 +90,77 @@ namespace MissionPlanner.Utilities
             colors.Add("BackStageView Button Area", Color.Black, "BSVButtonAreaBGColor");					// This changes the colour of a backstageview button area
             colors.Add("BSV Unselected Text", Color.WhiteSmoke, "UnselectedTextColour");			// This changes the colour of unselected text in a BSV button
             colors.Add("Horizontal ProgressBar", Color.FromArgb(148, 193, 31), "HorizontalPBValueColor"); // This changes the colour of the horizontal progressbar
-            colors.Add("HUD text and drawings", Color.LightGray, "HudText");                       
+            colors.Add("HUD text and drawings", Color.LightGray, "HudText");
             colors.Add("HUD Ground top", Color.FromArgb(0x9b, 0xb8, 0x24), "HudGroundTop");
             colors.Add("HUD Ground bottom", Color.FromArgb(0x41, 0x4f, 0x07), "HudGroundBot");
             colors.Add("HUD Sky top", Color.Blue, "HudSkyTop");
             colors.Add("HUD Sky bottom", Color.LightBlue, "HudSkyBot");
 
         }
+        */
+        // km end zakomentarisano
+        // km code
+        public void InitColors()
+        {
+            iconSet = IconSet.HighContrastIconSet; // better visibility
+            terminalTheming = true;
+            strThemeName = "CustomLightTheme";
 
+            // MAIN BACKGROUNDS (LIGHT)
+            colors.Add("Background", Color.White, "BGColor");
+            colors.Add("Control Background", Color.FromArgb(245, 245, 245), "ControlBGColor");
+
+            // TEXT (DARK)
+            colors.Add("Text", Color.Black, "TextColor");
+
+            // INPUTS
+            colors.Add("TextBox Background", Color.White, "BGColorTextBox");
+
+            // BUTTONS (flat black/white)
+            colors.Add("Button Text", Color.Black, "ButtonTextColor");
+            colors.Add("Button Background top", Color.FromArgb(230, 230, 230), "ButBG");
+            colors.Add("Button Background bottom", Color.FromArgb(210, 210, 210), "ButBGBot");
+
+            // PROGRESS BARS
+            colors.Add("ProgressBar Top", Color.Black, "ProgressBarColorTop");
+            colors.Add("ProgressBar Bottom", Color.Gray, "ProgressBarColorBot");
+            colors.Add("ProgressBar Outline", Color.DarkGray, "ProgressBarOutlineColor");
+
+            // BANNERS / HIGHLIGHTS
+            colors.Add("BannerColor1", Color.Black, "BannerColor1");
+            colors.Add("BannerColor2", Color.Gray, "BannerColor2");
+
+            // BUTTON STATES
+            colors.Add("Disabled Button", Color.LightGray, "ColorNotEnabled");
+            colors.Add("Button Mouseover", Color.FromArgb(220, 220, 220), "ColorMouseOver");
+            colors.Add("Button Mousedown", Color.FromArgb(200, 200, 200), "ColorMouseDown");
+
+            // FLIGHT MODES HIGHLIGHT
+            colors.Add("CurrentPPM Background", Color.LightGray, "CurrentPPMBackground");
+
+            // GRAPHS
+            colors.Add("Graph Chart Fill", Color.White, "ZedGraphChartFill");
+            colors.Add("Graph Pane Fill", Color.FromArgb(245, 245, 245), "ZedGraphPaneFill");
+            colors.Add("Graph Legend Fill", Color.LightGray, "ZedGraphLegendFill");
+
+            // RICH TEXT
+            colors.Add("Rich Text Box text", Color.Black, "RTBForeColor");
+
+            // BACKSTAGE VIEW (LEFT MENU)
+            colors.Add("BackStageView Button Area", Color.FromArgb(240, 240, 240), "BSVButtonAreaBGColor");
+            colors.Add("BSV Unselected Text", Color.Gray, "UnselectedTextColour");
+
+            // HORIZONTAL PROGRESS
+            colors.Add("Horizontal ProgressBar", Color.Black, "HorizontalPBValueColor");
+
+            // HUD (keep readable)
+            colors.Add("HUD text and drawings", Color.LightGray, "HudText");
+            colors.Add("HUD Ground top", Color.FromArgb(0x9b, 0xb8, 0x24), "HudGroundTop");
+            colors.Add("HUD Ground bottom", Color.FromArgb(0x41, 0x4f, 0x07), "HudGroundBot");
+            colors.Add("HUD Sky top", Color.Blue, "HudSkyTop");
+            colors.Add("HUD Sky bottom", Color.LightBlue, "HudSkyBot");
+        }
+        // km end
         public void SetTheme()
         {
 
@@ -265,7 +330,11 @@ namespace MissionPlanner.Utilities
 
             try
             {
-                ThemeManager.thmColor = ThemeManager.ReadFromXmlFile<ThemeColorTable>(themeFileToLoad);
+                // km code
+                // ThemeManager.thmColor = ThemeManager.ReadFromXmlFile<ThemeColorTable>(themeFileToLoad);
+                ThemeManager.thmColor = new ThemeColorTable();
+                ThemeManager.thmColor.InitColors();
+                // km end
                 if (ThemeManager.thmColor != null)
                     ThemeManager.thmColor.strThemeName = strThemeName;
 

@@ -15,6 +15,10 @@ using MissionPlanner.Utilities;
 using MissionPlanner.Warnings;
 using System;
 using System.Collections.Generic;
+// km code
+using System.ComponentModel;
+using MissionPlanner.GCSViews.ConfigurationView;
+// km end
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -53,6 +57,90 @@ namespace MissionPlanner.GCSViews
         internal static GMapOverlay rallypointoverlay;
         internal static GMapOverlay tfrpolygons;
         internal GMapMarker CurrentGMapMarker;
+        // km code
+        private Firmwares _lastFirmware = Firmwares.Other;
+        private bool _lastIsVTOL = false;
+        private System.Windows.Forms.Timer vehiclePanelTimer;
+
+        private System.Windows.Forms.Label lblArmedTimer;
+        private DateTime? armStartTime = null;
+        private bool lastArmedState = false;
+        private System.Windows.Forms.Timer armedTimer;
+
+        private void InitArmedTimer()
+        {
+            if (armedTimer != null)
+                return;
+
+            armedTimer = new System.Windows.Forms.Timer();
+            armedTimer.Interval = 1000;
+            armedTimer.Tick += ArmedTimer_Tick;
+            armedTimer.Start();
+        }
+
+        private void ArmedTimer_Tick(object sender, EventArgs e)
+        {
+            bool isArmed = false;
+
+            try
+            {
+                if (MainV2.comPort != null &&
+                    MainV2.comPort.MAV != null &&
+                    MainV2.comPort.MAV.cs != null)
+                {
+                    isArmed = MainV2.comPort.MAV.cs.armed;
+                }
+            }
+            catch
+            {
+                isArmed = false;
+            }
+
+            // Just armed
+            if (isArmed && !lastArmedState)
+            {
+                armStartTime = DateTime.Now;
+            }
+
+            // Just disarmed
+            if (!isArmed && lastArmedState)
+            {
+                armStartTime = null;
+                UpdateArmedTimerLabel(TimeSpan.Zero);
+            }
+
+            // While armed
+            if (isArmed && armStartTime.HasValue)
+            {
+                TimeSpan elapsed = DateTime.Now - armStartTime.Value;
+                UpdateArmedTimerLabel(elapsed);
+            }
+            else
+            {
+                UpdateArmedTimerLabel(TimeSpan.Zero);
+            }
+
+            lastArmedState = isArmed;
+        }
+
+        private void UpdateArmedTimerLabel(TimeSpan elapsed)
+        {
+            if (lblArmedTimer == null)
+                return;
+
+            string formatted = elapsed.TotalHours >= 1
+                ? elapsed.ToString(@"hh\:mm\:ss")
+                : elapsed.ToString(@"mm\:ss");
+
+            string newText = "Armed Time: " + formatted;
+
+            if (lblArmedTimer.Text != newText)
+            {
+                lblArmedTimer.Text = newText;
+            }
+        }
+
+        // km end
 
         internal PointLatLng MouseDownStart;
 
@@ -237,6 +325,17 @@ namespace MissionPlanner.GCSViews
             log.Info("Ctor Start");
 
             InitializeComponent();
+            // km code
+            UpdateVehiclePanelIfNeeded();
+            InitArmedTimer();
+            vehiclePanelTimer = new System.Windows.Forms.Timer();
+            vehiclePanelTimer.Interval = 1000; // 1 second
+            vehiclePanelTimer.Tick += VehiclePanelTimer_Tick;
+            vehiclePanelTimer.Start();
+            
+            InitializeHiddenComponents();
+
+            // km end
 
             log.Info("Components Done");
 
@@ -425,7 +524,12 @@ namespace MissionPlanner.GCSViews
         public void Activate()
         {
             log.Info("Activate Called");
+            // km code
+            if (vehiclePanelTimer != null)
+                vehiclePanelTimer.Start();
 
+            UpdateVehiclePanelIfNeeded();
+            // km end
             OnResize(EventArgs.Empty);
 
             if (CB_tuning.Checked)
@@ -642,6 +746,11 @@ namespace MissionPlanner.GCSViews
 
         public void Deactivate()
         {
+            // km code
+            if (vehiclePanelTimer != null)
+                vehiclePanelTimer.Stop();
+            // km end
+
             if (MainV2.MONO)
             {
                 hud1.Dock = DockStyle.None;
@@ -760,6 +869,20 @@ namespace MissionPlanner.GCSViews
             updateDisplayTabControlActions();
 
             loadTabControlActions();
+
+            //km code
+            // force-add tabPrecal as FIRST tab
+            if (this.tabPrecal != null && !this.tabControlactions.TabPages.Contains(this.tabPrecal))
+            {
+                this.tabControlactions.TabPages.Insert(0, this.tabPrecal);
+            }
+
+            if (this.tabInfo != null && !this.tabControlactions.TabPages.Contains(this.tabInfo))
+            {
+                int index = this.tabControlactions.TabPages.Contains(this.tabPrecal) ? 1 : 0;
+                this.tabControlactions.TabPages.Insert(index, this.tabInfo);
+            }
+            // km end
 
             //we want to at least have one tabpage
             if (tabControlactions.TabPages.Count == 0)
@@ -6646,5 +6769,665 @@ namespace MissionPlanner.GCSViews
             // Pass `this` to keep the pop-out always on top
             form.Show(this);
         }
+
+        // km code
+
+        private void SetFlightMode(string mode)
+        {
+            if (MainV2.comPort.MAV.cs.failsafe)
+            {
+                if (CustomMessageBox.Show(
+                        "You are in failsafe, are you sure?",
+                        "Failsafe",
+                        MessageBoxButtons.YesNo) != (int)DialogResult.Yes)
+                {
+                    return;
+                }
+            }
+
+            MainV2.comPort.setMode(mode);
+        }
+        //ConfigHWCompass2.cs
+
+        private void btnCopter_RTLAl_Click(object sender, EventArgs e)
+        {
+            // 🚫 Check connection FIRST
+            if (!MainV2.comPort.BaseStream.IsOpen)
+            {
+                MessageBox.Show("No drone connected.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            Form dialog = new Form();
+            dialog.Text = "Set RTL Altitude";
+            dialog.Width = 300;
+            dialog.Height = 180;
+            dialog.StartPosition = FormStartPosition.CenterParent;
+            dialog.FormBorderStyle = FormBorderStyle.FixedDialog;
+            dialog.MaximizeBox = false;
+            dialog.MinimizeBox = false;
+
+            System.Windows.Forms.Label label = new System.Windows.Forms.Label();
+            label.Text = "Return to Launch Altitude (meters):";
+            label.Left = 20;
+            label.Top = 20;
+            label.Width = 240;
+
+            NumericUpDown input = new NumericUpDown();
+            input.Left = 20;
+            input.Top = 50;
+            input.Width = 240;
+            input.Minimum = 0;
+            input.Maximum = 10000;
+            input.DecimalPlaces = 0;
+
+            // preload current value
+            try
+            {
+                if (MainV2.comPort.MAV.param.ContainsKey("RTL_ALT_M"))
+                {
+                    input.Value = (decimal)MainV2.comPort.MAV.param["RTL_ALT_M"].Value;
+                }
+            }
+            catch { }
+
+            Button btnSave = new Button();
+            btnSave.Text = "Save";
+            btnSave.Width = 80;
+            btnSave.DialogResult = DialogResult.OK;
+
+            Button btnCancel = new Button();
+            btnCancel.Text = "Cancel";
+            btnCancel.Width = 80;
+            btnCancel.DialogResult = DialogResult.Cancel;
+
+            // 🎯 Center buttons
+            int spacing = 10;
+            int totalWidth = btnSave.Width + btnCancel.Width + spacing;
+            int startX = (dialog.ClientSize.Width - totalWidth) / 2;
+
+            btnSave.Left = startX;
+            btnCancel.Left = startX + btnSave.Width + spacing;
+
+            btnSave.Top = 90;
+            btnCancel.Top = 90;
+
+            dialog.Controls.Add(label);
+            dialog.Controls.Add(input);
+            dialog.Controls.Add(btnSave);
+            dialog.Controls.Add(btnCancel);
+
+            dialog.AcceptButton = btnSave;
+            dialog.CancelButton = btnCancel;
+
+            if (dialog.ShowDialog() == DialogResult.OK)
+            {
+                float value = (float)input.Value;
+
+                try
+                {
+                    MainV2.comPort.setParam("RTL_ALT_M", value);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Failed to set parameter:\n" + ex.Message);
+                }
+            }
+        }
+
+        private void btn_Compass_Click(object sender, EventArgs e)
+        {
+            var view = new ConfigHWCompass2
+            {
+                Dock = DockStyle.Fill
+            };
+
+            using (var f = new Form())
+            {
+                f.Text = "Compass Calibration";
+                f.StartPosition = FormStartPosition.CenterParent;
+                f.Size = new Size(950, 700);
+                f.MinimumSize = new Size(800, 600);
+                f.ShowInTaskbar = false;
+
+                f.Controls.Add(view);
+
+                // modal
+                f.ShowDialog(this);
+            }
+        }
+
+        private void btn_AccCal_Click(object sender, EventArgs e)
+        {
+            var view = new ConfigAccelerometerCalibration
+            {
+                Dock = DockStyle.Fill
+            };
+
+            using (var f = new Form())
+            {
+                f.Text = "Accelerometer Calibration";
+                f.StartPosition = FormStartPosition.CenterParent;
+                f.Size = new Size(950, 700);
+                f.MinimumSize = new Size(800, 600);
+                f.ShowInTaskbar = false;
+
+                f.Controls.Add(view);
+
+                // modal
+                f.ShowDialog(this);
+            }
+        }
+
+        private void ShowSetWpDialog()
+        {
+            using (var dlg = new Form())
+            {
+                dlg.Text = "Set WP";
+                dlg.FormBorderStyle = FormBorderStyle.FixedDialog;
+                dlg.StartPosition = FormStartPosition.CenterParent;
+                dlg.MaximizeBox = false;
+                dlg.MinimizeBox = false;
+                dlg.ShowInTaskbar = false;
+                dlg.TopMost = true;
+                dlg.ClientSize = new Size(360, 70);
+
+                var layout = new TableLayoutPanel();
+                layout.Dock = DockStyle.Fill;
+                layout.Padding = new Padding(10);
+                layout.ColumnCount = 2;
+                layout.RowCount = 1;
+                layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 70F));
+                layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 30F));
+                layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+
+                var cmb = new ComboBox();
+                cmb.DropDownStyle = ComboBoxStyle.DropDownList;
+                cmb.Dock = DockStyle.Fill;
+
+                // Fill once on open, and again whenever dropdown opens (like original click)
+                FillSetWpComboSimple(cmb);
+                cmb.DropDown += (s, e) => FillSetWpComboSimple(cmb);
+
+                var btn = new MissionPlanner.Controls.MyButton();
+                btn.Text = "SET";
+                btn.Dock = DockStyle.Fill;
+
+                btn.Click += (s, e) =>
+                {
+                    try
+                    {
+                        btn.Enabled = false;
+
+                        if (cmb.SelectedIndex < 0) return;
+
+                        // EXACT same behavior as original BUT_setwp_Click
+                        MainV2.comPort.setWPCurrent(
+                            MainV2.comPort.MAV.sysid,
+                            MainV2.comPort.MAV.compid,
+                            (ushort)cmb.SelectedIndex
+                        );
+
+                        dlg.DialogResult = DialogResult.OK;
+                        dlg.Close();
+                    }
+                    catch
+                    {
+                        CustomMessageBox.Show(Strings.CommandFailed, Strings.ERROR);
+                    }
+                    finally
+                    {
+                        btn.Enabled = true;
+                    }
+                };
+
+                layout.Controls.Add(cmb, 0, 0);
+                layout.Controls.Add(btn, 1, 0);
+                dlg.Controls.Add(layout);
+
+                dlg.ShowDialog(this);
+            }
+        }
+
+        private void FillSetWpComboSimple(ComboBox cmb)
+        {
+            cmb.Items.Clear();
+            cmb.Items.Add("0 (Home)");
+
+            int max = 0;
+
+            try
+            {
+                if (MainV2.comPort?.MAV?.param != null)
+                {
+                    if (MainV2.comPort.MAV.param["CMD_TOTAL"] != null)
+                        max = Math.Max(max, int.Parse(MainV2.comPort.MAV.param["CMD_TOTAL"].ToString()));
+
+                    if (MainV2.comPort.MAV.param["WP_TOTAL"] != null)
+                        max = Math.Max(max, int.Parse(MainV2.comPort.MAV.param["WP_TOTAL"].ToString()));
+
+                    if (MainV2.comPort.MAV.param["MIS_TOTAL"] != null)
+                        max = Math.Max(max, int.Parse(MainV2.comPort.MAV.param["MIS_TOTAL"].ToString()));
+                }
+
+                if (MainV2.comPort?.MAV?.wps != null && MainV2.comPort.MAV.wps.Count > 0)
+                    max = Math.Max(max, MainV2.comPort.MAV.wps.Count);
+            }
+            catch
+            {
+                // ignore, we'll still at least have Home
+            }
+
+            for (int z = 1; z <= max; z++)
+                cmb.Items.Add(z.ToString());
+
+            cmb.SelectedIndex = 0;
+        }
+
+        private int TryGetInt(object obj, string propName, int fallback)
+        {
+            if (obj == null) return fallback;
+
+            try
+            {
+                var t = obj.GetType();
+                var p = t.GetProperty(propName, System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+                if (p == null) return fallback;
+
+                var val = p.GetValue(obj, null);
+                if (val == null) return fallback;
+
+                return Convert.ToInt32(val);
+            }
+            catch
+            {
+                return fallback;
+            }
+        }
+
+        private sealed class WpChoice
+        {
+            public int Seq { get; }
+            public string Text { get; }
+
+            public WpChoice(int seq, string text)
+            {
+                Seq = seq;
+                Text = text;
+            }
+
+            public override string ToString() => Text; // ComboBox displays this
+        }
+
+        private void btn_SetWP_Click(object sender, EventArgs e)
+        {
+            ShowSetWpDialog();
+        }
+
+        private void btnCopter_Auto_Click(object sender, EventArgs e)
+        {
+            SetFlightMode("AUTO");
+        }
+
+        private void btnCopter_Guided_Click(object sender, EventArgs e)
+        {
+            SetFlightMode("GUIDED");
+        }
+
+        private void btnCopter_Loiter_Click(object sender, EventArgs e)
+        {
+            SetFlightMode("LOITER");
+        }
+
+        private void btnCopter_RTL_Click(object sender, EventArgs e)
+        {
+            SetFlightMode("RTL");
+        }
+
+        private void btnCopter_Land_Click(object sender, EventArgs e)
+        {
+            SetFlightMode("LAND");
+        }
+
+        private void btnCopter_PosHold_Click(object sender, EventArgs e)
+        {
+            SetFlightMode("POSHOLD");
+        }
+
+        private void btnCopter_AltHold_Click(object sender, EventArgs e)
+        {
+            SetFlightMode("ALTHOLD");
+        }
+
+        private void btnCopter_Joystick_Click(object sender, EventArgs e)
+        {
+            new JoystickSetup().ShowUserControl();
+        }
+
+        private async void btnCopter_ChangeSpeed_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                await MainV2.comPort.doCommandAsync(MainV2.comPort.MAV.sysid, MainV2.comPort.MAV.compid,
+                        MAVLink.MAV_CMD.DO_CHANGE_SPEED, 0, (float)numCopter_ChangeSpeed.Value, 0, 0, 0, 0, 0)
+                    .ConfigureAwait(true);
+            }
+            catch
+            {
+                CustomMessageBox.Show(Strings.ErrorCommunicating, Strings.ERROR);
+            }
+        }
+
+        private void btnTkOffALT_Click(object sender, EventArgs e)
+        {
+            // 🚫 Check connection FIRST
+            if (!MainV2.comPort.BaseStream.IsOpen)
+            {
+                MessageBox.Show("No drone connected.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            Form dialog = new Form();
+            dialog.Text = "Set TakeOff Altitude";
+            dialog.Width = 300;
+            dialog.Height = 180;
+            dialog.StartPosition = FormStartPosition.CenterParent;
+            dialog.FormBorderStyle = FormBorderStyle.FixedDialog;
+            dialog.MaximizeBox = false;
+            dialog.MinimizeBox = false;
+
+            System.Windows.Forms.Label label = new System.Windows.Forms.Label();
+            label.Text = "TakeOff Altitude (meters):";
+            label.Left = 20;
+            label.Top = 20;
+            label.Width = 240;
+
+            NumericUpDown input = new NumericUpDown();
+            input.Left = 20;
+            input.Top = 50;
+            input.Width = 240;
+            input.Minimum = 0;
+            input.Maximum = 10000;
+            input.DecimalPlaces = 0;
+
+            // preload current value
+            try
+            {
+                if (MainV2.comPort.MAV.param.ContainsKey("TKOFF_ALT"))
+                {
+                    input.Value = (decimal)MainV2.comPort.MAV.param["TKOFF_ALT"].Value;
+                }
+            }
+            catch { }
+
+            Button btnSave = new Button();
+            btnSave.Text = "Save";
+            btnSave.Width = 80;
+            btnSave.DialogResult = DialogResult.OK;
+
+            Button btnCancel = new Button();
+            btnCancel.Text = "Cancel";
+            btnCancel.Width = 80;
+            btnCancel.DialogResult = DialogResult.Cancel;
+
+            // 🎯 Center buttons
+            int spacing = 10;
+            int totalWidth = btnSave.Width + btnCancel.Width + spacing;
+            int startX = (dialog.ClientSize.Width - totalWidth) / 2;
+
+            btnSave.Left = startX;
+            btnCancel.Left = startX + btnSave.Width + spacing;
+
+            btnSave.Top = 90;
+            btnCancel.Top = 90;
+
+            dialog.Controls.Add(label);
+            dialog.Controls.Add(input);
+            dialog.Controls.Add(btnSave);
+            dialog.Controls.Add(btnCancel);
+
+            dialog.AcceptButton = btnSave;
+            dialog.CancelButton = btnCancel;
+
+            if (dialog.ShowDialog() == DialogResult.OK)
+            {
+                float value = (float)input.Value;
+
+                try
+                {
+                    MainV2.comPort.setParam("TKOFF_ALT", value);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Failed to set parameter:\n" + ex.Message);
+                }
+            }
+        }
+
+        private void btn_PreCal_Click(object sender, EventArgs e)
+        {
+            if (!MainV2.comPort.BaseStream.IsOpen)
+            {
+                CustomMessageBox.Show("No drone connected.", "Error");
+                return;
+            }
+
+            if (CustomMessageBox.Show("Start Preflight Calibration?", "Confirm",
+                MessageBoxButtons.YesNo) != (int)DialogResult.Yes)
+                return;
+
+            try
+            {
+                int param1 = 0;
+                int param2 = 0;
+                int param3 = 1;
+
+                if (MainV2.comPort.MAV.cs.firmware == Firmwares.ArduCopter2)
+                    param1 = 1; // gyro
+
+                param3 = 1; // baro / airspeed
+
+                if (!MainV2.comPort.doCommand(MAVLink.MAV_CMD.PREFLIGHT_CALIBRATION, param1, param2, param3, 0, 0, 0, 0))
+                {
+                    CustomMessageBox.Show("Command Failed", "Error");
+                }
+            }
+            catch (Exception ex)
+            {
+                CustomMessageBox.Show("Error:\n" + ex.Message, "Error");
+            }
+        }
+
+        private void btnFW_Auto_Click(object sender, EventArgs e)
+        {
+            SetFlightMode("AUTO");
+        }
+
+        private void btnFW_Guided_Click(object sender, EventArgs e)
+        {
+            SetFlightMode("GUIDED");
+        }
+
+        private void btnFW_Loiter_Click(object sender, EventArgs e)
+        {
+            SetFlightMode("LOITER");
+        }
+
+        private void btnFW_RTL_Click(object sender, EventArgs e)
+        {
+            SetFlightMode("RTL");
+        }
+
+        private void btnFW_FBWA_Click(object sender, EventArgs e)
+        {
+            SetFlightMode("FBWA");
+        }
+
+        private void btnFW_FBWB_Click(object sender, EventArgs e)
+        {
+            SetFlightMode("FBWB");
+        }
+
+        private void btnVTOL_Auto_Click(object sender, EventArgs e)
+        {
+            SetFlightMode("AUTO");
+        }
+        private void btnVTOL_Guided_Click(object sender, EventArgs e)
+        {
+            SetFlightMode("GUIDED");
+        }
+        private void btnVTOL_Land_Click(object sender, EventArgs e)
+        {
+            SetFlightMode("LAND");
+        }
+        private void btnVTOL_FBWA_Click(object sender, EventArgs e)
+        {
+            SetFlightMode("FBWA");
+        }
+
+        private void btnVTOL_FBWB_Click(object sender, EventArgs e)
+        {
+            SetFlightMode("FBWB");
+        }
+        private void btnVTOL_Loiter_Click(object sender, EventArgs e)
+        {
+            SetFlightMode("LOITER");
+        }
+        private void btnVTOL_RTL_Click(object sender, EventArgs e)
+        {
+            SetFlightMode("RTL");
+        }
+        private void btnVTOL_QHover_Click(object sender, EventArgs e)
+        {
+            SetFlightMode("QHOVER");
+        }
+        private void btnVTOL_QRTL_Click(object sender, EventArgs e)
+        {
+            SetFlightMode("QRTL");
+        }
+        private void btnVTOL_QLoiter_Click(object sender, EventArgs e)
+        {
+            SetFlightMode("QLOITER");
+        }
+        private void btnVTOL_QLand_Click(object sender, EventArgs e)
+        {
+            SetFlightMode("QLAND");
+        }
+
+        private void Cs_PropertyChanged(object sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == "firmware")
+            {
+                UpdateVehiclePanelIfNeeded();
+            }
+        }
+
+        public static void RefreshVehiclePanel()
+        {
+            try
+            {
+                if (instance != null)
+                {
+                    instance.UpdateVehiclePanelIfNeeded();
+                }
+            }
+            catch
+            {
+                // swallow any errors here – we don't want to crash on connect
+            }
+        }
+
+        private void UpdateVehiclePanelIfNeeded()
+        {
+            var fw = MainV2.comPort.MAV.cs.firmware;
+
+            bool isPlane = fw == Firmwares.ArduPlane;
+            bool isCopter = fw == Firmwares.ArduCopter2;
+
+            bool isVTOL = false;
+
+            try
+            {
+                var plist = MainV2.comPort.MAV.param;
+
+                if (plist != null &&
+                    plist.ContainsKey("Q_ENABLE") &&
+                    plist["Q_ENABLE"] != null &&
+                    plist["Q_ENABLE"].Value != 0)
+                {
+                    if (isPlane)
+                        isVTOL = true;
+                }
+            }
+            catch
+            {
+                // params not ready -> treat as non-VTOL
+            }
+
+            // nothing changed? do nothing
+            if (fw == _lastFirmware && isVTOL == _lastIsVTOL)
+                return;
+
+            _lastFirmware = fw;
+            _lastIsVTOL = isVTOL;
+
+            // switch panels
+            panelCopter.Visible = false;
+            panelPlane.Visible = false;
+            panelVTOL.Visible = false;
+
+            if (isVTOL)
+                panelVTOL.Visible = true;
+            else if (isPlane)
+                panelPlane.Visible = true;
+            else if (isCopter)
+                panelCopter.Visible = true;
+            else
+                panelCopter.Visible = true; // fallback
+        }
+
+        private void VehiclePanelTimer_Tick(object sender, EventArgs e)
+        {
+            UpdateVehiclePanelIfNeeded();
+        }
+
+        private void SetActiveModeButton(Button btn)
+        {
+            if (btn == null) return;
+
+            // If this button is already the active one, do NOTHING
+            // (prevents saving orange as "normal" on repeated clicks)
+            if (activeModeButton == btn)
+                return;
+
+            // Save the button's normal look ONLY if we don't have it yet
+            // (so we never overwrite it with the active/orange state)
+            if (!normalLook.ContainsKey(btn))
+                normalLook[btn] = (btn.BackColor, btn.ForeColor, btn.UseVisualStyleBackColor);
+
+            // Restore previous active button
+            if (activeModeButton != null)
+            {
+                if (normalLook.TryGetValue(activeModeButton, out var prev))
+                {
+                    activeModeButton.UseVisualStyleBackColor = prev.useVSB;
+                    activeModeButton.BackColor = prev.back;
+                    activeModeButton.ForeColor = prev.fore;
+                }
+                else
+                {
+                    activeModeButton.UseVisualStyleBackColor = true;
+                    activeModeButton.BackColor = Color.Empty;
+                    activeModeButton.ForeColor = SystemColors.ControlText;
+                }
+            }
+
+            // Set new active and highlight it
+            activeModeButton = btn;
+            btn.UseVisualStyleBackColor = false;
+            btn.BackColor = Color.DarkOrange;
+            btn.ForeColor = Color.White;
+        }
+        // km end
     }
 }

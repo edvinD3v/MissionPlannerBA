@@ -698,7 +698,13 @@ namespace MissionPlanner
             }
 
             InitializeComponent();
-
+            // km code
+            this.MainMenu.Resize += MainMenu_Resize;
+            CenterArmButton();
+            // ovdje su izbaceni setup i config buttons sa MainV2
+            MenuInitConfig.Visible = false;
+            //MenuConfigTune.Visible = false;
+            // km end
             //Init Theme table and load BurntKermit as a default
             ThemeManager.thmColor = new ThemeColorTable(); //Init colortable
             ThemeManager.thmColor.InitColors(); //This fills up the table with BurntKermit defaults.
@@ -1073,9 +1079,10 @@ namespace MissionPlanner
             {
                 this.Icon = Icon.FromHandle(((Bitmap) Program.IconFile).GetHicon());
             }
-
-            MenuArduPilot.Image = new Bitmap(Properties.Resources._0d92fed790a3a70170e61a86db103f399a595c70,
+            // km code izmjena
+            MenuArduPilot.Image = new Bitmap(Properties.Resources.Patrio_png,
                 (int) (200), 31);
+            //km end
             MenuArduPilot.Width = MenuArduPilot.Image.Width;
 
             if (Program.Logo2 != null)
@@ -1293,6 +1300,9 @@ namespace MissionPlanner
         private void MenuFlightData_Click(object sender, EventArgs e)
         {
             MyView.ShowScreen("FlightData");
+            // km code
+            UpdateMainMenuHighlight();
+            // km end
 
             // save config
             SaveConfig();
@@ -1301,6 +1311,9 @@ namespace MissionPlanner
         private void MenuFlightPlanner_Click(object sender, EventArgs e)
         {
             MyView.ShowScreen("FlightPlanner");
+            // km code
+            UpdateMainMenuHighlight();
+            // km end
 
             // save config
             SaveConfig();
@@ -1311,6 +1324,9 @@ namespace MissionPlanner
             if (Settings.Instance.GetBoolean("password_protect") == false)
             {
                 MyView.ShowScreen("HWConfig");
+                // km code
+                UpdateMainMenuHighlight();
+                // km end
             }
             else
             {
@@ -1329,6 +1345,9 @@ namespace MissionPlanner
                 if (Password.VerifyPassword(pw))
                 {
                     MyView.ShowScreen("HWConfig");
+                    // km code
+                    UpdateMainMenuHighlight();
+                    // km end
                 }
             }
         }
@@ -1336,6 +1355,9 @@ namespace MissionPlanner
         private void MenuSimulation_Click(object sender, EventArgs e)
         {
             MyView.ShowScreen("Simulation");
+            // km code
+            UpdateMainMenuHighlight();
+            // km end
         }
 
         private void MenuTuning_Click(object sender, EventArgs e)
@@ -1343,6 +1365,9 @@ namespace MissionPlanner
             if (Settings.Instance.GetBoolean("password_protect") == false)
             {
                 MyView.ShowScreen("SWConfig");
+                // km code
+                UpdateMainMenuHighlight();
+                // km end
             }
             else
             {
@@ -1361,6 +1386,9 @@ namespace MissionPlanner
                 if (Password.VerifyPassword(pw))
                 {
                     MyView.ShowScreen("SWConfig");
+                    // km code
+                    UpdateMainMenuHighlight();
+                    // km end
                 }
             }
         }
@@ -1368,6 +1396,9 @@ namespace MissionPlanner
         private void MenuTerminal_Click(object sender, EventArgs e)
         {
             MyView.ShowScreen("Terminal");
+            // km code
+            UpdateMainMenuHighlight();
+            // km end
         }
 
         public void doDisconnect(MAVLinkInterface comPort)
@@ -1404,8 +1435,14 @@ namespace MissionPlanner
             {
                 if (MyView.current.Name == "HWConfig")
                     MyView.ShowScreen("HWConfig");
+                // km code
+                UpdateMainMenuHighlight();
+                // km end
                 if (MyView.current.Name == "SWConfig")
                     MyView.ShowScreen("SWConfig");
+                // km code
+                UpdateMainMenuHighlight();
+                // km end
             }
 
             try
@@ -1727,8 +1764,14 @@ namespace MissionPlanner
                     {
                         if (MyView.current.Name == "HWConfig")
                             MyView.ShowScreen("HWConfig");
+                        // km code
+                        UpdateMainMenuHighlight();
+                        // km end
                         if (MyView.current.Name == "SWConfig")
                             MyView.ShowScreen("SWConfig");
+                        // km code
+                        UpdateMainMenuHighlight();
+                        // km end
                     }
 
                     // load wps on connect option.
@@ -2976,8 +3019,14 @@ namespace MissionPlanner
                                             {
                                                 if (MyView.current.Name == "HWConfig")
                                                     MyView.ShowScreen("HWConfig");
+                                                // km code
+                                                UpdateMainMenuHighlight();
+                                                // km end
                                                 if (MyView.current.Name == "SWConfig")
                                                     MyView.ShowScreen("SWConfig");
+                                                // km code
+                                                UpdateMainMenuHighlight();
+                                                // km end
                                             });
                                         }
                                     }
@@ -4031,6 +4080,9 @@ namespace MissionPlanner
         private void MenuHelp_Click(object sender, EventArgs e)
         {
             MyView.ShowScreen("Help");
+            // km code
+            UpdateMainMenuHighlight();
+            // km end
         }
 
 
@@ -4075,6 +4127,9 @@ namespace MissionPlanner
             {
                 comPort.getParamList();
                 MyView.ShowScreen(MyView.current.Name);
+                // km code
+                UpdateMainMenuHighlight();
+                // km end
                 return true;
             }
 
@@ -4601,7 +4656,8 @@ namespace MissionPlanner
 
         private void MainMenu_ItemClicked(object sender, ToolStripItemClickedEventArgs e)
         {
-            foreach (ToolStripItem item in MainMenu.Items)
+            // km code zakomentarisano
+            /*foreach (ToolStripItem item in MainMenu.Items)
             {
                 if (e.ClickedItem == item)
                 {
@@ -4618,11 +4674,48 @@ namespace MissionPlanner
                     {
                     }
                 }
-            }
+            }*/
+            // km end zakomentarisano
+            // km code
+            int navCount = MainMenu.Items.Count - 6;
+            int clickedIndex = MainMenu.Items.IndexOf(e.ClickedItem);
+
+            if (clickedIndex < 0 || clickedIndex >= navCount)
+                return;
+
+            UpdateMainMenuHighlight();
+            // km end
             //MainMenu.BackColor = Color.Black;
             //MainMenu.BackgroundImage = MissionPlanner.Properties.Resources.bgdark;
         }
+        //km code
+        private void UpdateMainMenuHighlight()
+        {
+            int navCount = MainMenu.Items.Count - 6;
 
+            for (int i = 0; i < navCount; i++)
+            {
+                ToolStripItem item = MainMenu.Items[i];
+                item.BackColor = Color.FromArgb(216, 130, 60);
+            }
+
+            if (MyView?.current == null)
+                return;
+
+            if (MyView.current.Name == "FlightData")
+                MenuFlightData.BackColor = Color.Red;
+            else if (MyView.current.Name == "FlightPlanner")
+                MenuFlightPlanner.BackColor = Color.Red;
+            else if (MyView.current.Name == "HWConfig")
+                MenuInitConfig.BackColor = Color.Red;
+            else if (MyView.current.Name == "SWConfig")
+                MenuConfigTune.BackColor = Color.Red;
+            else if (MyView.current.Name == "Simulation")
+                MenuSimulation.BackColor = Color.Red;
+            else if (MyView.current.Name == "Help")
+                MenuHelp.BackColor = Color.Red;
+        }
+        // km end
         private void fullScreenToolStripMenuItem_Click(object sender, EventArgs e)
         {
             // full screen
@@ -4655,11 +4748,13 @@ namespace MissionPlanner
         {
             try
             {
-                System.Diagnostics.Process.Start("https://ardupilot.org/?utm_source=Menu&utm_campaign=MP");
+                // km code zakomentarisano 1 linija
+                //System.Diagnostics.Process.Start("https://ardupilot.org/?utm_source=Menu&utm_campaign=MP");
             }
             catch
             {
-                CustomMessageBox.Show("Failed to open url https://ardupilot.org");
+                // km code zakomentarisano 1 linija
+                //CustomMessageBox.Show("Failed to open url https://ardupilot.org");
             }
         }
 
@@ -4795,8 +4890,115 @@ namespace MissionPlanner
 
                     //We have our panel, color it and exit loop
                     break;
+                    // km code
                 }
             }
+        }
+
+        private void MainMenu_Resize(object sender, EventArgs e)
+        {
+            CenterArmButton();
+        }
+
+        private bool _centeringArm;
+
+        private void CenterArmButton()
+        {
+            if (_centeringArm) return;
+            _centeringArm = true;
+
+            try
+            {
+                if (MainMenu == null || ArmDisarmButton == null || SpacerLeft == null || SpacerRight == null)
+                    return;
+
+                // ToolStrip.Width includes borders; DisplayRectangle is the usable content width
+                int available = MainMenu.DisplayRectangle.Width;
+
+                int fixedLeft = 0;
+                int fixedRight = 0;
+                bool passedArm = false;
+
+                foreach (ToolStripItem item in MainMenu.Items)
+                {
+                    // EXCLUDE the spacers from measurement (critical to avoid oscillation)
+                    if (item == SpacerLeft || item == SpacerRight)
+                        continue;
+
+                    if (item == ArmDisarmButton)
+                    {
+                        passedArm = true;
+                        continue;
+                    }
+
+                    if (!passedArm)
+                        fixedLeft += item.Width;
+                    else
+                        fixedRight += item.Width;
+                }
+
+                int freeSpace = available - (fixedLeft + ArmDisarmButton.Width + fixedRight);
+                if (freeSpace < 0) freeSpace = 0;
+
+                int spacerWidth = freeSpace / 2;
+
+                // Only set when changed to reduce churn
+                if (SpacerLeft.Width != spacerWidth) SpacerLeft.Width = spacerWidth;
+                if (SpacerRight.Width != spacerWidth) SpacerRight.Width = spacerWidth;
+            }
+            finally
+            {
+                _centeringArm = false;
+            }
+        }
+
+        private void ArmDisarmButton_Click(object sender, EventArgs e)
+        {
+            if (!MainV2.comPort.BaseStream.IsOpen)
+                return;
+
+            // arm the MAV
+            try
+            {
+                var isitarmed = MainV2.comPort.MAV.cs.armed;
+                var action = MainV2.comPort.MAV.cs.armed ? "Disarm" : "Arm";
+
+                if (isitarmed)
+                    if (CustomMessageBox.Show("Are you sure you want to " + action, action,
+                            CustomMessageBox.MessageBoxButtons.YesNo) !=
+                        CustomMessageBox.DialogResult.Yes)
+                        return;
+                StringBuilder sb = new StringBuilder();
+                var sub = MainV2.comPort.SubscribeToPacketType(MAVLink.MAVLINK_MSG_ID.STATUSTEXT, message =>
+                {
+                    sb.AppendLine(Encoding.ASCII.GetString(((MAVLink.mavlink_statustext_t)message.data).text)
+                        .TrimEnd('\0'));
+                    return true;
+                }, (byte)MainV2.comPort.sysidcurrent, (byte)MainV2.comPort.compidcurrent);
+                bool ans = MainV2.comPort.doARM(!isitarmed);
+                MainV2.comPort.UnSubscribeToPacketType(sub);
+                if (ans == false)
+                {
+                    if (CustomMessageBox.Show(
+                            action + " failed.\n" + sb.ToString() + "\nForce " + action +
+                            " can bypass safety checks,\nwhich can lead to the vehicle crashing\nand causing serious injuries.\n\nDo you wish to Force " +
+                            action + "?", Strings.ERROR, CustomMessageBox.MessageBoxButtons.YesNo,
+                            CustomMessageBox.MessageBoxIcon.Exclamation, "Force " + action, "Cancel") ==
+                        CustomMessageBox.DialogResult.Yes)
+                    {
+                        ans = MainV2.comPort.doARM(!isitarmed, true);
+                        if (ans == false)
+                        {
+                            CustomMessageBox.Show(Strings.ErrorRejectedByMAV, Strings.ERROR);
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                CustomMessageBox.Show(Strings.ErrorNoResponse, Strings.ERROR);
+            }
+            // km end
         }
     }
 }
